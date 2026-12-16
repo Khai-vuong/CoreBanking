@@ -1,0 +1,55 @@
+%%Thông tin cá nhân của người dùng%%
+**Customer**
+- id
+- name
+- email
+- phone
+- location
+- created_at
+- type: enum (PERSONAL, ORGANIZATION, VIP)
+- transaction_limit (xóa)
+
+**Account**
+- id
+- customer_id (ref cid)
+- balance
+- transaction_limit (dựa trên customer type)
+- created_at
+- status (ACTIVE, INACTIVE, LOCKED, CLOSED)
+
+**transaction**
+- id
+- transaction_type ((WITHDRAWAL, DEPOSIT, TRANSFER)
+- source id
+- destination id
+- transaction fee
+- transaction location
+- transaction time
+
+
+**User**
+- username
+- password
+- cid
+-  role
+- status?
+
+**Alert**
+- id
+- transaction
+- reason
+- status (PENDING, RESOLVED)
+
+**AccountStatusHistory**
+- id
+- account id
+- old statud
+- new status
+- reason
+- changed by (user id))
+- created_at
+
+Mối quan hệ: 
+User 1  -- 0..1 Customer 1 -- N Account 1 -- N Transaction
+Alert N -- 1 Transaction
+AccountStatusHistory N --  1 Account, ASH N -- 1 User

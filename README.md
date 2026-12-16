@@ -19,7 +19,10 @@ Backend dùng cấu trúc feature-first:
 backend/src/main/java/com/corebanking/
 ├── accounts/      # Account.java, AccountController.java, AccountService.java, AccountRepository.java, dtos/
 ├── transactions/  # Transaction.java, TransactionController.java, TransactionService.java, TransactionRepository.java, dtos/
-└── customers/     # Customer.java, CustomerController.java, CustomerService.java, CustomerRepository.java, dtos/
+├── customers/     # Customer.java, CustomerController.java, CustomerService.java, CustomerRepository.java, dtos/
+├── users/          # User authentication/RBAC domain and dtos/
+├── alerts/         # Transaction alert domain and dtos/
+└── accountstatushistory/ # AccountStatusHistory audit domain and dtos/
 ```
 
 ## Yêu cầu

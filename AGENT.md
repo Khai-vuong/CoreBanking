@@ -26,10 +26,13 @@ Xây dựng một core banking mô phỏng để học Spring Boot, thiết kế
 ## Quy ước code
 
 - Package gốc: `com.corebanking`.
-- Tên domain và field dùng tiếng Anh: `customers`, `accounts`, `transactions`.
+- Tên domain và field dùng tiếng Anh: `customers`, `accounts`, `transactions`, `users`, `alerts`, `accountstatushistory`.
 - Tên class theo mẫu: `CustomerController`, `CustomerService`, `CustomerRepository`.
 - Tên database table dùng snake_case và số nhiều: `customers`, `accounts`, `transactions`.
 - Tên database column dùng snake_case và tiếng Anh: `transaction_limit`, `created_at`, `transaction_type`.
+- Enum phải dùng `EnumType.STRING`, không lưu ordinal number. Các enum chuẩn gồm `TransactionType` (`WITHDRAWAL`, `DEPOSIT`, `TRANSFER`), `CustomerType` (`PERSONAL`, `ORGANIZATION`, `VIP`), `AccountStatus` (`ACTIVE`, `INACTIVE`, `LOCKED`, `CLOSED`), `UserRole` (`CUSTOMER`, `STAFF`, `ADMIN`), `UserStatus` (`ACTIVE`, `LOCKED`, `DISABLED`) và `AlertStatus` (`PENDING`, `RESOLVED`).
+- `Account.transactionLimit` là hạn mức áp dụng thực tế; hạn mức có thể được khởi tạo dựa trên `CustomerType` trong service/policy, không lưu `transaction_limit` ở `customers`.
+- Mọi thay đổi trạng thái account phải tạo bản ghi trong `account_status_history`.
 - Không dùng tên viết sai như `Custommer`; tên domain chính xác là `Customer`.
 - REST prefix: `/api/v1`.
 - DTO không expose trực tiếp entity JPA.
