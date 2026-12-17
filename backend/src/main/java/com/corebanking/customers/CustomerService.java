@@ -1,20 +1,27 @@
 package com.corebanking.customers;
 
+import com.corebanking.auth.OwnershipService;
 import com.corebanking.customers.dtos.CreateCustomerDto;
 import com.corebanking.customers.dtos.CustomerResponse;
+import com.corebanking.customers.dtos.UpdateCustomerContactDto;
 import com.corebanking.customers.dtos.UpdateCustomerDto;
 import com.corebanking.shared.ResourceNotFoundException;
 import java.time.Instant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CustomerService {
     private final CustomerRepository customerRepository;
+    private final OwnershipService ownershipService;
 
-    public CustomerService(CustomerRepository customerRepository) {
+    public CustomerService(
+            CustomerRepository customerRepository,
+            OwnershipService ownershipService) {
         this.customerRepository = customerRepository;
+        this.ownershipService = ownershipService;
     }
 
     public CustomerResponse create(CreateCustomerDto dto) {
@@ -35,6 +42,10 @@ public class CustomerService {
 
     public CustomerResponse getById(Long id) {
         return toResponse(findEntity(id));
+    }
+
+    public CustomerResponse getCurrentCustomer(Authentication authentication) {
+        return toResponse(ownershipService.getCurrentCustomer(authentication));
     }
 
     public Page<CustomerResponse> getBulk(Pageable pageable) {
@@ -64,6 +75,21 @@ public class CustomerService {
 
     public void delete(Long id) {
         customerRepository.delete(findEntity(id));
+    }
+
+    public CustomerResponse updateCurrentContact(
+            Authentication authentication,
+            UpdateCustomerContactDto dto) {
+        Customer customer = ownershipService.getCurrentCustomer(authentication);
+
+        if (dto.getEmail() != null) {
+            customer.setEmail(dto.getEmail());
+        }
+        if (dto.getPhone() != null) {
+            customer.setPhone(dto.getPhone());
+        }
+
+        return toResponse(customerRepository.save(customer));
     }
 
     private Customer findEntity(Long id) {

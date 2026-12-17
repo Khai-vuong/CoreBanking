@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import jakarta.validation.constraints.Size;
 
 @Getter
 @Builder
@@ -16,4 +17,7 @@ public class UpdateAccountDto {
     private BigDecimal transactionLimit;
 
     private AccountStatus status;
+
+    @Size(max = 500)
+    private String reason;
 }

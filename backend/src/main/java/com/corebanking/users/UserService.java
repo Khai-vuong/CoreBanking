@@ -1,19 +1,32 @@
 package com.corebanking.users;
 
+import com.corebanking.auth.OwnershipService;
 import com.corebanking.users.dtos.CreateUserDto;
+import com.corebanking.users.dtos.ChangePasswordRequest;
 import com.corebanking.users.dtos.UpdateUserDto;
 import com.corebanking.users.dtos.UserResponse;
 import com.corebanking.shared.ResourceNotFoundException;
+import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class UserService {
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final OwnershipService ownershipService;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            OwnershipService ownershipService) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.ownershipService = ownershipService;
     }
 
     public UserResponse create(CreateUserDto dto) {
@@ -30,6 +43,10 @@ public class UserService {
 
     public UserResponse getById(Long id) {
         return toResponse(findEntity(id));
+    }
+
+    public UserResponse getCurrentUser(Authentication authentication) {
+        return toResponse(ownershipService.getCurrentUser(authentication));
     }
 
     public Page<UserResponse> getBulk(Pageable pageable) {
@@ -51,6 +68,20 @@ public class UserService {
 
     public void delete(Long id) {
         userRepository.delete(findEntity(id));
+    }
+
+    @Transactional
+    public void changePassword(
+            Authentication authentication,
+            ChangePasswordRequest request) {
+        User user = ownershipService.getCurrentUser(authentication);
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new BadCredentialsException("Current password is incorrect");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 
     // private helpers

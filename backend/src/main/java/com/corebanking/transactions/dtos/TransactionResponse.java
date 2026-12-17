@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 import com.corebanking.transactions.TransactionType;
+import com.corebanking.transactions.TransactionStatus;
 import com.corebanking.accounts.AccountTier;
 import lombok.Builder;
 
@@ -17,5 +18,6 @@ public record TransactionResponse(
         BigDecimal transactionFee,
         String transactionLocation,
         Instant transactionTime,
-        AccountTier tierAtTransaction) {
+        AccountTier tierAtTransaction,
+        TransactionStatus status) {
 }

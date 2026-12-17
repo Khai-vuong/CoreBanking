@@ -2,6 +2,7 @@ package com.corebanking.customers;
 
 import com.corebanking.customers.dtos.CreateCustomerDto;
 import com.corebanking.customers.dtos.CustomerResponse;
+import com.corebanking.customers.dtos.UpdateCustomerContactDto;
 import com.corebanking.customers.dtos.UpdateCustomerDto;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -9,9 +10,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,6 +36,20 @@ public class CustomerController {
     @ResponseStatus(HttpStatus.CREATED)
     public CustomerResponse create(@Valid @RequestBody CreateCustomerDto dto) {
         return customerService.create(dto);
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public CustomerResponse getCurrentCustomer(Authentication authentication) {
+        return customerService.getCurrentCustomer(authentication);
+    }
+
+    @PatchMapping("/me/contact")
+    @PreAuthorize("isAuthenticated()")
+    public CustomerResponse updateCurrentContact(
+            Authentication authentication,
+            @Valid @RequestBody UpdateCustomerContactDto dto) {
+        return customerService.updateCurrentContact(authentication, dto);
     }
 
     @GetMapping("/{id}")

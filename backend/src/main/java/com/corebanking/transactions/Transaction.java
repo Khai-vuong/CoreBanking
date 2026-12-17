@@ -38,4 +38,6 @@ public class Transaction {
     private Instant transactionTime;
     @Enumerated(EnumType.STRING)
     private AccountTier tierAtTransaction;
+    @Enumerated(EnumType.STRING)
+    private TransactionStatus status;
 }
