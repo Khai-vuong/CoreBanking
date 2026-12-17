@@ -66,6 +66,8 @@ public class BasicStatisticService {
         for (Object[] row : customerRepository.countCustomersGroupedByLocation()) {
             String location = normalizeLocation((String) row[0]);
             long count = ((Number) row[1]).longValue();
+
+            // Added merge because the location is normalized
             customerCounts.merge(location, count, Long::sum);
         }
 

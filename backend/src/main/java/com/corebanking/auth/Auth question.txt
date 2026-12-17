@@ -1,0 +1,80 @@
+package com.example.fraud_detection.security;
+
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import com.example.fraud_detection.user.entity.user.*;
+
+import lombok.RequiredArgsConstructor;
+import java.util.Collection;
+import java.util.List;
+
+@RequiredArgsConstructor
+public class CustomUserDetails implements UserDetails {
+
+    // Trường hợp này có thể transient vì chúng ta không cần serialize đối tượng
+    // này,
+    // và tránh việc serialize toàn bộ UserEntity khi serialize CustomUserDetails
+    // Thêm nữa, đây là dự án nhỏ, 1 server và dùng JWT, nên không cần serialize để
+    // lưu trữ hay truyền qua mạng.
+    // Tuy nhiên, nếu dự án lớn, nhiều server, cần serialize để lưu trữ hay truyền
+    // qua mạng, thì không nên dùng transient. Thay vào đó ta cho CustomUserDetails
+    // implement Serializable và serialize UserEntity.
+    private final transient UserEntity userEntity;
+
+    // ====== Method riêng, ngoài contract của UserDetails ======
+
+    public Long getId() {
+        return userEntity.getId();
+    }
+
+    public UserRole getRole() {
+        return userEntity.getRole();
+    }
+
+    public UserStatus getStatus() {
+        return userEntity.getStatus();
+    }
+
+    public String getPersonalInfo() {
+        return userEntity.getPersonalInfo();
+    }
+
+    // ====== Method bắt buộc từ UserDetails ======
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of(new SimpleGrantedAuthority("ROLE_" + userEntity.getRole().name()));
+    }
+
+    @Override
+    public String getPassword() {
+        return userEntity.getPassword();
+    }
+
+    @Override
+    public String getUsername() {
+        return userEntity.getUsername();
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return userEntity.getStatus() != UserStatus.LOCKED;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return userEntity.getStatus() == UserStatus.ACTIVE;
+    }
+}
