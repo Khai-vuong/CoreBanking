@@ -1,7 +1,17 @@
 package com.corebanking.customers.dtos;
 
-import com.corebanking.customers.CustomerType;
+import java.time.Instant;
 
-public record CustomerResponse(Long id, String name, String email, String phone, String location,
-                               CustomerType customerType) {
+import com.corebanking.customers.CustomerType;
+import lombok.Builder;
+
+@Builder
+public record CustomerResponse(
+        Long id,
+        String name,
+        String email,
+        String phone,
+        String location,
+        Instant createdAt,
+        CustomerType customerType) {
 }

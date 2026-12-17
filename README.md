@@ -61,6 +61,18 @@ ORDER BY installed_rank;
 
 Tạo migration mới bằng file có dạng `V2__describe_change.sql`. Không sửa migration đã chạy; hãy tạo version mới.
 
+## CRUD API
+
+Các domain `customers`, `users`, `accounts`, `transactions` đều có:
+
+- `POST /api/v1/{domain}`
+- `GET /api/v1/{domain}/{id}`
+- `GET /api/v1/{domain}?page=0&size=20&sort=id,asc`
+- `PUT /api/v1/{domain}/{id}`
+- `DELETE /api/v1/{domain}/{id}`
+
+Request DTO nằm trong thư mục `dtos` của từng domain. Password trong `CreateUserDto`/`UpdateUserDto` hiện được đặt tên là `passwordHash`; cần tích hợp `PasswordEncoder` trước khi dùng đăng nhập thật.
+
 ## Chạy backend
 
 ```bash

@@ -1,0 +1,28 @@
+package com.corebanking.basicstatistics;
+
+import com.corebanking.basicstatistics.dtos.LocationStatisticResponse;
+import com.corebanking.basicstatistics.dtos.TierStatisticResponse;
+import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/basic-statistics")
+public class BasicStatisticController {
+    private final BasicStatisticService basicStatisticService;
+
+    public BasicStatisticController(BasicStatisticService basicStatisticService) {
+        this.basicStatisticService = basicStatisticService;
+    }
+
+    @GetMapping("/accounts-transactions-by-tier")
+    public List<TierStatisticResponse> getAccountAndTransactionStatisticsByTier() {
+        return basicStatisticService.getAccountAndTransactionStatisticsByTier();
+    }
+
+    @GetMapping("/customers-by-location")
+    public List<LocationStatisticResponse> getCustomerStatisticsByLocation() {
+        return basicStatisticService.getCustomerStatisticsByLocation();
+    }
+}

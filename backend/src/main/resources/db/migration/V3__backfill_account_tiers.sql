@@ -1,0 +1,8 @@
+UPDATE accounts
+SET tier = CASE
+    WHEN balance >= 2000000000 THEN 'DIAMOND'
+    WHEN balance >= 500000000 THEN 'PLATINUM'
+    WHEN balance >= 100000000 THEN 'GOLD'
+    WHEN balance >= 10000000 THEN 'SILVER'
+    ELSE 'BASIC'
+END;

@@ -36,6 +36,9 @@ Xây dựng một core banking mô phỏng để học Spring Boot, thiết kế
 - Không dùng tên viết sai như `Custommer`; tên domain chính xác là `Customer`.
 - REST prefix: `/api/v1`.
 - DTO không expose trực tiếp entity JPA.
+- Entity, DTO và response object dùng Lombok `@Builder`; entity phải có `@NoArgsConstructor` để JPA khởi tạo.
+- CRUD list dùng Spring `Pageable`; endpoint collection trả về `Page<T>`.
+- Code phải ưu tiên readability: không viết method một dòng, mỗi method cách nhau một dòng trống, mỗi thuộc tính trong builder nằm trên một dòng, và method controller đặt ngay sau annotation mapping.
 - Dùng `BigDecimal` cho tiền, không dùng `double`.
 - Timestamps dùng UTC và kiểu Java time.
 - Migration database đặt trong `backend/src/main/resources/db/migration`.
