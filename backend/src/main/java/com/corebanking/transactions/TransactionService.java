@@ -109,7 +109,22 @@ public class TransactionService {
     }
 
     public Page<TransactionResponse> getBulk(Pageable pageable) {
-        return transactionRepository.findAll(pageable).map(this::toResponse);
+        return getBulk(pageable, new TransactionFilter(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null));
+    }
+
+    public Page<TransactionResponse> getBulk(
+            Pageable pageable,
+            TransactionFilter filter) {
+        return transactionRepository.search(filter, pageable).map(this::toResponse);
     }
 
     public Page<TransactionResponse> getCurrentTransactions(
