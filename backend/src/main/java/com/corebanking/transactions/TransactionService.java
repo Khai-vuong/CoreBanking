@@ -5,7 +5,9 @@ import com.corebanking.accounts.AccountRepository;
 import com.corebanking.accounts.AccountTier;
 import com.corebanking.auth.OwnershipService;
 import com.corebanking.customers.Customer;
+import com.corebanking.customers.CustomerRepository;
 import com.corebanking.shared.ForbiddenException;
+import com.corebanking.shared.ConflictException;
 import com.corebanking.transactions.dtos.CreateTransactionDto;
 import com.corebanking.transactions.dtos.CreateDepositDto;
 import com.corebanking.transactions.dtos.CreateTransferDto;
@@ -33,20 +35,24 @@ public class TransactionService {
     private final AccountRepository accountRepository;
     private final OwnershipService ownershipService;
     private final TransactionLimitProperties transactionLimitProperties;
+    private final CustomerRepository customerRepository;
 
     public TransactionService(
             TransactionRepository transactionRepository,
             AccountRepository accountRepository,
             OwnershipService ownershipService,
-            TransactionLimitProperties transactionLimitProperties) {
+            TransactionLimitProperties transactionLimitProperties,
+            CustomerRepository customerRepository) {
         this.transactionRepository = transactionRepository;
         this.accountRepository = accountRepository;
         this.ownershipService = ownershipService;
         this.transactionLimitProperties = transactionLimitProperties;
+        this.customerRepository = customerRepository;
     }
 
     @Transactional
     public TransactionResponse create(CreateTransactionDto dto) {
+        ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
         BigDecimal transactionFee = dto.getTransactionFee() == null
                 ? BigDecimal.ZERO
                 : dto.getTransactionFee();
@@ -69,6 +75,7 @@ public class TransactionService {
         }
 
         Transaction transaction = Transaction.builder()
+                .idempotencyKey(dto.getIdempotencyKey())
                 .transactionType(dto.getTransactionType())
                 .sourceAccountId(dto.getSourceAccountId())
                 .destinationAccountId(dto.getDestinationAccountId())
@@ -166,6 +173,7 @@ public class TransactionService {
     public TransactionResponse deposit(
             Authentication authentication,
             CreateDepositDto dto) {
+        ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
         Customer customer = ownershipService.getCurrentCustomer(authentication);
         Account destinationAccount = findOwnedAccount(authentication, dto.getAccountId());
         return executeCustomerTransaction(
@@ -173,6 +181,7 @@ public class TransactionService {
                 null,
                 destinationAccount,
                 TransactionType.DEPOSIT,
+                dto.getIdempotencyKey(),
                 null,
                 dto.getAccountId(),
                 dto.getAmount(),
@@ -184,6 +193,7 @@ public class TransactionService {
     public TransactionResponse withdraw(
             Authentication authentication,
             CreateWithdrawalDto dto) {
+        ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
         Customer customer = ownershipService.getCurrentCustomer(authentication);
         Account sourceAccount = findOwnedAccount(authentication, dto.getAccountId());
         return executeCustomerTransaction(
@@ -191,6 +201,7 @@ public class TransactionService {
                 sourceAccount,
                 null,
                 TransactionType.WITHDRAWAL,
+                dto.getIdempotencyKey(),
                 dto.getAccountId(),
                 null,
                 dto.getAmount(),
@@ -202,6 +213,7 @@ public class TransactionService {
     public TransactionResponse transfer(
             Authentication authentication,
             CreateTransferDto dto) {
+        ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
         Customer customer = ownershipService.getCurrentCustomer(authentication);
         Account sourceAccount = findOwnedAccount(authentication, dto.getSourceAccountId());
         Account destinationAccount = accountRepository.findByIdForUpdate(dto.getDestinationAccountId())
@@ -211,6 +223,7 @@ public class TransactionService {
                 sourceAccount,
                 destinationAccount,
                 TransactionType.TRANSFER,
+                dto.getIdempotencyKey(),
                 dto.getSourceAccountId(),
                 dto.getDestinationAccountId(),
                 dto.getAmount(),
@@ -218,11 +231,48 @@ public class TransactionService {
                 dto.getTransactionLocation());
     }
 
+    @Transactional
+    public TransactionResponse executeScheduledTransfer(
+            Long customerId,
+            Long sourceAccountId,
+            Long destinationAccountId,
+            BigDecimal amount,
+            BigDecimal transactionFee,
+            String transactionLocation,
+            String idempotencyKey) {
+        return transactionRepository.findByIdempotencyKey(idempotencyKey)
+                .map(this::toResponse)
+                .orElseGet(() -> {
+                    Customer customer = customerRepository.findById(customerId)
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    "Customer not found: " + customerId));
+                    Account sourceAccount = accountRepository
+                            .findByIdAndCustomerId(sourceAccountId, customerId)
+                            .orElse(null);
+                    Account destinationAccount = accountRepository
+                            .findByIdForUpdate(destinationAccountId)
+                            .orElse(null);
+
+                    return executeCustomerTransaction(
+                            customer,
+                            sourceAccount,
+                            destinationAccount,
+                            TransactionType.TRANSFER,
+                            idempotencyKey,
+                            sourceAccountId,
+                            destinationAccountId,
+                            amount,
+                            transactionFee,
+                            transactionLocation);
+                });
+    }
+
     private TransactionResponse executeCustomerTransaction(
             Customer customer,
             Account sourceAccount,
             Account destinationAccount,
             TransactionType transactionType,
+            String idempotencyKey,
             Long sourceAccountId,
             Long destinationAccountId,
             BigDecimal amount,
@@ -253,6 +303,7 @@ public class TransactionService {
             saveAccount(destinationAccount);
 
             Transaction transaction = Transaction.builder()
+                    .idempotencyKey(idempotencyKey)
                     .transactionType(transactionType)
                     .sourceAccountId(sourceAccountId)
                     .destinationAccountId(destinationAccountId)
@@ -270,6 +321,7 @@ public class TransactionService {
             return toResponse(transactionRepository.save(transaction));
         } catch (TransactionRejectedException exception) {
             Transaction failedTransaction = Transaction.builder()
+                    .idempotencyKey(idempotencyKey)
                     .transactionType(transactionType)
                     .sourceAccountId(sourceAccountId)
                     .destinationAccountId(destinationAccountId)
@@ -357,6 +409,13 @@ public class TransactionService {
         return account == null
                 || account.getStatus() == com.corebanking.accounts.AccountStatus.ACTIVE
                 || account.getStatus() == com.corebanking.accounts.AccountStatus.DORMANT;
+    }
+
+    private void ensureIdempotencyKeyAvailable(String idempotencyKey) {
+        if (transactionRepository.existsByIdempotencyKey(idempotencyKey)) {
+            throw new ConflictException(
+                    "Idempotency key has already been used: " + idempotencyKey);
+        }
     }
 
     private Account findOwnedAccount(Authentication authentication, Long accountId) {
@@ -454,6 +513,7 @@ public class TransactionService {
     private TransactionResponse toResponse(Transaction t) {
         return TransactionResponse.builder()
                 .id(t.getId())
+                .idempotencyKey(t.getIdempotencyKey())
                 .sourceAccountId(t.getSourceAccountId())
                 .destinationAccountId(t.getDestinationAccountId())
                 .amount(t.getAmount())

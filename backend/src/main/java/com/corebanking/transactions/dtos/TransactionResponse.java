@@ -11,6 +11,7 @@ import lombok.Builder;
 @Builder
 public record TransactionResponse(
         Long id,
+        String idempotencyKey,
         Long sourceAccountId,
         Long destinationAccountId,
         BigDecimal amount,

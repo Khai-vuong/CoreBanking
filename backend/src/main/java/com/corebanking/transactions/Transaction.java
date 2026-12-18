@@ -29,6 +29,8 @@ public class Transaction {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(name = "idempotency_key", nullable = false, unique = true, length = 100)
+    private String idempotencyKey;
     private Long sourceAccountId;
     private Long destinationAccountId;
     private BigDecimal amount;

@@ -28,6 +28,7 @@
 - transaction time
 - status (SUCCESS, FAIL)
 - failure_reason (nullable, only populated when status is FAIL)
+- idempotency_key (unique, required)
 - tier_at_transaction (tier of the transaction source/initiating account before the transaction)
 
 
