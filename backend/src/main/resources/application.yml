@@ -7,6 +7,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/core_banking}
     username: ${DB_USERNAME:banking_app}
     password: ${DB_PASSWORD:banking_app}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
   jpa:
     open-in-view: false
     hibernate:
@@ -32,3 +37,7 @@ security:
   jwt:
     secret: ${JWT_SECRET:change-this-development-secret-to-a-long-random-value}
     expiration-ms: ${JWT_EXPIRATION_MS:3600000}
+
+logging:
+  level:
+    com.corebanking.auth: DEBUG

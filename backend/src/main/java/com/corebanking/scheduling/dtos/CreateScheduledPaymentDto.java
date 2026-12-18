@@ -32,4 +32,6 @@ public class CreateScheduledPaymentDto {
     @NotBlank
     @Size(max = 100)
     private String cronExpression;
+    // second minute hour day-of-month month day-of-week
+    // Example: 0 30 18 * * MON-FRI
 }

@@ -1,6 +1,7 @@
 package com.corebanking.customers;
 
 import com.corebanking.auth.OwnershipService;
+import com.corebanking.caching.CustomerProfileCacheService;
 import com.corebanking.customers.dtos.CreateCustomerDto;
 import com.corebanking.customers.dtos.CustomerResponse;
 import com.corebanking.customers.dtos.UpdateCustomerContactDto;
@@ -16,12 +17,15 @@ import org.springframework.stereotype.Service;
 public class CustomerService {
     private final CustomerRepository customerRepository;
     private final OwnershipService ownershipService;
+    private final CustomerProfileCacheService customerProfileCacheService;
 
     public CustomerService(
             CustomerRepository customerRepository,
-            OwnershipService ownershipService) {
+            OwnershipService ownershipService,
+            CustomerProfileCacheService customerProfileCacheService) {
         this.customerRepository = customerRepository;
         this.ownershipService = ownershipService;
+        this.customerProfileCacheService = customerProfileCacheService;
     }
 
     public CustomerResponse create(CreateCustomerDto dto) {
@@ -41,11 +45,12 @@ public class CustomerService {
     }
 
     public CustomerResponse getById(Long id) {
-        return toResponse(findEntity(id));
+        return customerProfileCacheService.getById(id);
     }
 
     public CustomerResponse getCurrentCustomer(Authentication authentication) {
-        return toResponse(ownershipService.getCurrentCustomer(authentication));
+        Customer customer = ownershipService.getCurrentCustomer(authentication);
+        return customerProfileCacheService.getById(customer.getId());
     }
 
     public Page<CustomerResponse> getBulk(Pageable pageable) {
@@ -70,11 +75,14 @@ public class CustomerService {
             customer.setCustomerType(dto.getCustomerType());
         }
 
-        return toResponse(customerRepository.save(customer));
+        CustomerResponse response = toResponse(customerRepository.save(customer));
+        customerProfileCacheService.evict(id);
+        return response;
     }
 
     public void delete(Long id) {
         customerRepository.delete(findEntity(id));
+        customerProfileCacheService.evict(id);
     }
 
     public CustomerResponse updateCurrentContact(
@@ -89,7 +97,9 @@ public class CustomerService {
             customer.setPhone(dto.getPhone());
         }
 
-        return toResponse(customerRepository.save(customer));
+        CustomerResponse response = toResponse(customerRepository.save(customer));
+        customerProfileCacheService.evict(customer.getId());
+        return response;
     }
 
     private Customer findEntity(Long id) {
