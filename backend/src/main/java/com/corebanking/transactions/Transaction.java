@@ -10,6 +10,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
 import com.corebanking.accounts.AccountTier;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -40,4 +41,6 @@ public class Transaction {
     private AccountTier tierAtTransaction;
     @Enumerated(EnumType.STRING)
     private TransactionStatus status;
+    @Column(name = "failure_reason")
+    private String failureReason;
 }

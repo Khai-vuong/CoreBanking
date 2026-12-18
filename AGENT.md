@@ -30,7 +30,9 @@ Xây dựng một core banking mô phỏng để học Spring Boot, thiết kế
 - Tên class theo mẫu: `CustomerController`, `CustomerService`, `CustomerRepository`.
 - Tên database table dùng snake_case và số nhiều: `customers`, `accounts`, `transactions`.
 - Tên database column dùng snake_case và tiếng Anh: `transaction_limit`, `created_at`, `transaction_type`.
-- Enum phải dùng `EnumType.STRING`, không lưu ordinal number. Các enum chuẩn gồm `TransactionType` (`WITHDRAWAL`, `DEPOSIT`, `TRANSFER`), `CustomerType` (`PERSONAL`, `ORGANIZATION`, `VIP`), `AccountStatus` (`ACTIVE`, `INACTIVE`, `LOCKED`, `CLOSED`), `UserRole` (`CUSTOMER`, `STAFF`, `ADMIN`), `UserStatus` (`ACTIVE`, `LOCKED`, `DISABLED`) và `AlertStatus` (`PENDING`, `RESOLVED`).
+- Enum phải dùng `EnumType.STRING`, không lưu ordinal number. Các enum chuẩn gồm `TransactionType` (`WITHDRAWAL`, `DEPOSIT`, `TRANSFER`), `CustomerType` (`PERSONAL`, `ORGANIZATION`, `VIP`), `AccountStatus` (`ACTIVE`, `INACTIVE`, `LOCKED`, `CLOSED`), `AccountTier` (`BASIC`, `SILVER`, `GOLD`, `PLATINUM`, `DIAMOND`), `UserRole` (`CUSTOMER`, `STAFF`, `ADMIN`), `UserStatus` (`ACTIVE`, `LOCKED`, `DISABLED`) và `AlertStatus` (`PENDING`, `RESOLVED`).
+- Account tier được tính theo `balance` bằng VND: `BASIC < 10000000`, `SILVER >= 10000000 và < 100000000`, `GOLD >= 100000000 và < 500000000`, `PLATINUM >= 500000000 và < 2000000000`, `DIAMOND >= 2000000000`.
+- `tier_at_transaction` lưu tier của tài khoản nguồn/tài khoản khởi tạo trước giao dịch. Sau giao dịch, phải cập nhật balance và tính lại tier cho mọi tài khoản liên quan, gồm cả người chuyển và người nhận nếu là chuyển khoản.
 - `Account.transactionLimit` là hạn mức áp dụng thực tế; hạn mức có thể được khởi tạo dựa trên `CustomerType` trong service/policy, không lưu `transaction_limit` ở `customers`.
 - Mọi thay đổi trạng thái account phải tạo bản ghi trong `account_status_history`.
 - Không dùng tên viết sai như `Custommer`; tên domain chính xác là `Customer`.
@@ -42,3 +44,9 @@ Xây dựng một core banking mô phỏng để học Spring Boot, thiết kế
 - Dùng `BigDecimal` cho tiền, không dùng `double`.
 - Timestamps dùng UTC và kiểu Java time.
 - Migration database đặt trong `backend/src/main/resources/db/migration`.
+- Basic statistics là domain cross-domain, đặt trong package `basicstatistics` với `BasicStatisticController`, `BasicStatisticService` và DTOs riêng. Endpoint dùng prefix `/api/v1/basic-statistics`.
+- Thống kê tier dùng `Account.tier` cho số account và `Transaction.tierAtTransaction` cho số transaction; thống kê location dùng `Customer.location`, location rỗng được chuẩn hóa thành `UNKNOWN`.
+- Authentication đặt trong domain `auth`; password từ `/auth/register` phải được hash bằng BCrypt, không lưu plain text. JWT dùng HS256, secret và expiration đọc từ `JWT_SECRET` và `JWT_EXPIRATION_MS` trong environment/.env.
+- `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/health` và `/actuator/health` là public; các API nghiệp vụ còn lại yêu cầu header `Authorization: Bearer <token>`.
+- Phân quyền API dùng `@PreAuthorize`/method security. Basic statistics yêu cầu `STAFF` hoặc `ADMIN`; role `ADMIN` được xem là role quản trị toàn hệ thống và không bị giới hạn bởi rule dành cho các role khác.
+- Role matrix cho CRUD hiện tại: `CUSTOMER` chưa được truy cập trực tiếp customers/accounts/transactions vì chưa có ownership check; `STAFF` được create/read/update customers, accounts và transactions; `ADMIN` được toàn quyền. Delete customer/account/transaction và update/delete transaction chỉ dành cho `ADMIN`.

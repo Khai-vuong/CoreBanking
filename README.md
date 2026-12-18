@@ -32,26 +32,25 @@ backend/src/main/java/com/corebanking/
 - Node.js 20+
 - Docker Desktop (để chạy PostgreSQL)
 
-## Chạy PostgreSQL
+## Chạy toàn bộ backend và PostgreSQL bằng Docker Compose
 
 ```bash
-docker compose up -d postgres
+docker compose up --build
 ```
 
-Thông tin mặc định: database `core_banking`, user `banking_app`, password `banking_app`, port `5432`.
+Compose khởi động PostgreSQL và backend; backend chỉ chạy sau khi database healthy. API có tại `http://localhost:8080`, health check tại `http://localhost:8080/actuator/health`. PostgreSQL được expose tại host port `5433` (container port `5432`) để tránh xung đột với PostgreSQL native.
 
-## Database migration với Flyway
+Thông tin kết nối mặc định: database `core_banking`, user `banking_app`, password `banking_app`. Có thể override `POSTGRES_DB`, `DB_USERNAME` và `DB_PASSWORD` bằng biến môi trường hoặc file `.env` ở thư mục gốc. Dữ liệu PostgreSQL được giữ trong named volume `core-banking-postgres-data`.
 
-File `.env` đã được tạo với các trường kết nối để trống. Điền thông tin kết nối rồi chạy backend. Flyway sẽ tự động chạy các migration trong `backend/src/main/resources/db/migration` khi ứng dụng khởi động.
+Xem log bằng `docker compose logs -f backend`; dừng các container bằng `docker compose down`. Lệnh `docker compose down -v` cũng xóa dữ liệu database trong volume.
 
-Hoặc chạy migration bằng Maven/Flyway CLI sau khi PostgreSQL đã sẵn sàng:
+## Chạy backend bằng Maven trên máy
 
 ```bash
-cd backend
-mvn spring-boot:run
+mvn -f backend/pom.xml spring-boot:run
 ```
 
-Lệnh trên sẽ kết nối tới physical PostgreSQL database và chạy migration pending. Flyway tạo bảng lịch sử `flyway_schema_history`; có thể kiểm tra các migration đã chạy bằng SQL:
+Khi chạy backend ngoài Docker, hãy khởi động PostgreSQL trước bằng `docker compose up -d postgres`. Flyway tự chạy các migration trong `backend/src/main/resources/db/migration` khi ứng dụng khởi động và lưu lịch sử trong bảng `flyway_schema_history`:
 
 ```sql
 SELECT installed_rank, version, description, success

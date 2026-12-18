@@ -15,7 +15,8 @@
 - balance
 - transaction_limit (dựa trên customer type)
 - created_at
-- status (ACTIVE, INACTIVE, LOCKED, CLOSED)
+- status (ACTIVE, PENDING, DORMANT, FROZEN, LOCKED, CLOSED)
+- tier (BASIC, SILVER, GOLD, PLATINUM, DIAMOND), calculated from balance in VND
 
 **transaction**
 - id
@@ -25,6 +26,9 @@
 - transaction fee
 - transaction location
 - transaction time
+- status (SUCCESS, FAIL)
+- failure_reason (nullable, only populated when status is FAIL)
+- tier_at_transaction (tier of the transaction source/initiating account before the transaction)
 
 
 **User**

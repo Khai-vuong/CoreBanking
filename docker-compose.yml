@@ -3,11 +3,12 @@ services:
     image: postgres:16-alpine
     container_name: core-banking-postgres
     environment:
-      POSTGRES_DB: core_banking
-      POSTGRES_USER: banking_app
-      POSTGRES_PASSWORD: banking_app
+      POSTGRES_DB: ${POSTGRES_DB:-core_banking}
+      POSTGRES_USER: ${DB_USERNAME:-banking_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-banking_app}
     ports:
-      - "5432:5432"
+      # Host PostgreSQL already uses 5432; expose the container on 5433.
+      - "5433:5432"
     volumes:
       - core-banking-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -15,6 +16,22 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-core_banking}
+      DB_USERNAME: ${DB_USERNAME:-banking_app}
+      DB_PASSWORD: ${DB_PASSWORD:-banking_app}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   core-banking-postgres-data:

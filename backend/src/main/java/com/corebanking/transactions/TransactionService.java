@@ -64,7 +64,7 @@ public class TransactionService {
 
         Account tierAccount = sourceAccount == null ? destinationAccount : sourceAccount;
         if (tierAccount == null) {
-            throw new IllegalArgumentException(
+            throw new TransactionRejectedException(
                     "A transaction must have a source account or destination account");
         }
 
@@ -264,6 +264,7 @@ public class TransactionService {
                             ? AccountTier.BASIC
                             : tierAccount.getTier())
                     .status(TransactionStatus.SUCCESS)
+                    .failureReason(null)
                     .build();
 
             return toResponse(transactionRepository.save(transaction));
@@ -280,6 +281,7 @@ public class TransactionService {
                             ? AccountTier.BASIC
                             : tierAccount.getTier())
                     .status(TransactionStatus.FAIL)
+                    .failureReason(exception.getMessage())
                     .build();
 
             return toResponse(transactionRepository.save(failedTransaction));
@@ -431,7 +433,7 @@ public class TransactionService {
 
     private void debit(Account account, BigDecimal amount) {
         if (account.getBalance().compareTo(amount) < 0) {
-            throw new IllegalArgumentException("Insufficient account balance");
+            throw new TransactionRejectedException("Insufficient account balance");
         }
 
         account.setBalance(account.getBalance().subtract(amount));
@@ -439,7 +441,7 @@ public class TransactionService {
 
     private void requireAccount(Account account, String message) {
         if (account == null) {
-            throw new IllegalArgumentException(message);
+            throw new TransactionRejectedException(message);
         }
     }
 
@@ -461,6 +463,7 @@ public class TransactionService {
                 .transactionTime(t.getTransactionTime())
                 .tierAtTransaction(t.getTierAtTransaction())
                 .status(t.getStatus())
+                .failureReason(t.getFailureReason())
                 .build();
     }
 }

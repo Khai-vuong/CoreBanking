@@ -19,5 +19,6 @@ public record TransactionResponse(
         String transactionLocation,
         Instant transactionTime,
         AccountTier tierAtTransaction,
-        TransactionStatus status) {
+        TransactionStatus status,
+        String failureReason) {
 }
