@@ -21,7 +21,8 @@ backend/src/main/java/com/corebanking/
 ├── transactions/  # Transaction.java, TransactionController.java, TransactionService.java, TransactionRepository.java, dtos/
 ├── customers/     # Customer.java, CustomerController.java, CustomerService.java, CustomerRepository.java, dtos/
 ├── users/          # User authentication/RBAC domain and dtos/
-├── alerts/         # Transaction alert domain and dtos/
+├── security/       # Transaction alert and fraud detection domain
+├── fileexport/     # Account statement Excel/PDF exports
 └── accountstatushistory/ # AccountStatusHistory audit domain and dtos/
 ```
 
@@ -93,6 +94,17 @@ Các endpoint alert yêu cầu role `STAFF` hoặc `ADMIN`:
 - `PATCH /api/v1/alerts/{id}/resolve`
 
 Alert được tạo sau khi transaction thành công nếu phát hiện một trong các heuristic: transaction lớn từ `100000000 VND` hoặc có từ 3 transaction nguồn thành công trong cùng cửa sổ 10 phút. Có thể cấu hình bằng `SECURITY_FRAUD_LARGE_TRANSACTION_THRESHOLD`, `SECURITY_FRAUD_VELOCITY_WINDOW_MINUTES` và `SECURITY_FRAUD_VELOCITY_COUNT_THRESHOLD`.
+
+## File export và sao kê tài khoản
+
+Endpoint yêu cầu đăng nhập và cho phép customer xuất sao kê account của chính mình; STAFF/ADMIN có thể xuất theo account được chọn:
+
+```text
+GET /api/v1/file-exports/statements?accountId=5&fromDate=2026-01-01&toDate=2026-12-31&format=EXCEL
+GET /api/v1/file-exports/statements?accountId=5&fromDate=2026-01-01&toDate=2026-12-31&format=PDF
+```
+
+Sao kê chỉ gồm transaction `SUCCESS`, phân loại debit cho transfer out/withdraw và credit cho transfer in/deposit. Transfer hiển thị tên customer gửi/nhận. File có hàng tổng debit, credit, phí và số dư cuối kỳ; file Excel có biểu đồ xu hướng Debit/Credit. Header sử dụng `Ngân hàng XYZ`, Excel dùng Arial và PDF dùng font Unicode DejaVu Sans (có thể override bằng `FILE_EXPORT_PDF_FONT_PATH`).
 
 ## Chạy backend
 

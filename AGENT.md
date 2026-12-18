@@ -10,6 +10,7 @@ Xây dựng một core banking mô phỏng để học Spring Boot, thiết kế
 - Dùng Java 21, Spring Boot 3.5.x, Maven và PostgreSQL.
 - Tách rõ controller, service, repository và domain. Mỗi bảng là một domain độc lập.
 - Cấu trúc package bắt buộc là feature-first: `accounts`, `transactions`, `customers`.
+- Domain xuất file dùng package `fileexport` và endpoint prefix `/api/v1/file-exports`.
 - Mỗi domain tự chứa entity, controller, service, repository và `dtos`: `<domain>/Account.java`, `<domain>/AccountController.java`, `<domain>/AccountService.java`, `<domain>/AccountRepository.java`, `<domain>/dtos/`.
 - Mọi thay đổi nghiệp vụ quan trọng cần có test; không dùng số dư hoặc giao dịch giả như dữ liệu thật.
 - Không commit secrets. Dùng biến môi trường cho thông tin kết nối.
@@ -43,6 +44,7 @@ Xây dựng một core banking mô phỏng để học Spring Boot, thiết kế
 - Code phải ưu tiên readability: không viết method một dòng, mỗi method cách nhau một dòng trống, mỗi thuộc tính trong builder nằm trên một dòng, và method controller đặt ngay sau annotation mapping.
 - Tên private method phải bắt đầu bằng dấu gạch dưới, ví dụ `_refreshTier`; giữ nguyên tên của public/protected method và constructor để không thay đổi API bên ngoài.
 - Dùng `BigDecimal` cho tiền, không dùng `double`.
+- File Excel/PDF có nội dung tiếng Việt phải dùng font Unicode hỗ trợ tiếng Việt; PDF ưu tiên OpenPDF và cần cấu hình font khi chạy Docker.
 - Timestamps dùng UTC và kiểu Java time.
 - Migration database đặt trong `backend/src/main/resources/db/migration`.
 - Basic statistics là domain cross-domain, đặt trong package `basicstatistics` với `BasicStatisticController`, `BasicStatisticService` và DTOs riêng. Endpoint dùng prefix `/api/v1/basic-statistics`.
