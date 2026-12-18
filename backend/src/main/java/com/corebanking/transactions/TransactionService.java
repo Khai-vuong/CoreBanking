@@ -6,6 +6,7 @@ import com.corebanking.accounts.AccountTier;
 import com.corebanking.auth.OwnershipService;
 import com.corebanking.customers.Customer;
 import com.corebanking.customers.CustomerRepository;
+import com.corebanking.security.FraudDetectionService;
 import com.corebanking.shared.ForbiddenException;
 import com.corebanking.shared.ConflictException;
 import com.corebanking.transactions.dtos.CreateTransactionDto;
@@ -36,23 +37,26 @@ public class TransactionService {
     private final OwnershipService ownershipService;
     private final TransactionLimitProperties transactionLimitProperties;
     private final CustomerRepository customerRepository;
+    private final FraudDetectionService fraudDetectionService;
 
     public TransactionService(
             TransactionRepository transactionRepository,
             AccountRepository accountRepository,
             OwnershipService ownershipService,
             TransactionLimitProperties transactionLimitProperties,
-            CustomerRepository customerRepository) {
+            CustomerRepository customerRepository,
+            FraudDetectionService fraudDetectionService) {
         this.transactionRepository = transactionRepository;
         this.accountRepository = accountRepository;
         this.ownershipService = ownershipService;
         this.transactionLimitProperties = transactionLimitProperties;
         this.customerRepository = customerRepository;
+        this.fraudDetectionService = fraudDetectionService;
     }
 
     @Transactional
     public TransactionResponse create(CreateTransactionDto dto) {
-        ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
+        _ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
         BigDecimal transactionFee = dto.getTransactionFee() == null
                 ? BigDecimal.ZERO
                 : dto.getTransactionFee();
@@ -61,11 +65,11 @@ public class TransactionService {
         Account destinationAccount = null;
 
         if (dto.getSourceAccountId() != null) {
-            sourceAccount = findAccountForUpdate(dto.getSourceAccountId());
+            sourceAccount = _findAccountForUpdate(dto.getSourceAccountId());
         }
 
         if (dto.getDestinationAccountId() != null) {
-            destinationAccount = findAccountForUpdate(dto.getDestinationAccountId());
+            destinationAccount = _findAccountForUpdate(dto.getDestinationAccountId());
         }
 
         Account tierAccount = sourceAccount == null ? destinationAccount : sourceAccount;
@@ -87,15 +91,15 @@ public class TransactionService {
                 .status(TransactionStatus.SUCCESS)
                 .build();
 
-        applyBalanceChanges(
+        _applyBalanceChanges(
                 dto.getTransactionType(),
                 sourceAccount,
                 destinationAccount,
                 dto.getAmount(),
                 transactionFee);
 
-        refreshTier(sourceAccount);
-        refreshTier(destinationAccount);
+        _refreshTier(sourceAccount);
+        _refreshTier(destinationAccount);
 
         Account savedSourceAccount = sourceAccount == null
                 ? null
@@ -105,14 +109,17 @@ public class TransactionService {
                 : accountRepository.save(destinationAccount);
 
         Transaction savedTransaction = transactionRepository.save(transaction);
-        refreshTier(savedSourceAccount);
-        refreshTier(savedDestinationAccount);
 
-        return toResponse(savedTransaction);
+        // Perform fraud detection
+        fraudDetectionService.analyze(savedTransaction);
+        _refreshTier(savedSourceAccount);
+        _refreshTier(savedDestinationAccount);
+
+        return _toResponse(savedTransaction);
     }
 
     public TransactionResponse getById(Long id) {
-        return toResponse(findEntity(id));
+        return _toResponse(_findEntity(id));
     }
 
     public Page<TransactionResponse> getBulk(Pageable pageable) {
@@ -131,7 +138,7 @@ public class TransactionService {
     public Page<TransactionResponse> getBulk(
             Pageable pageable,
             TransactionFilter filter) {
-        return transactionRepository.search(filter, pageable).map(this::toResponse);
+        return transactionRepository.search(filter, pageable).map(this::_toResponse);
     }
 
     public Page<TransactionResponse> getCurrentTransactions(
@@ -148,14 +155,14 @@ public class TransactionService {
         }
 
         return transactionRepository.findAllByAccountIds(accountIds, pageable)
-                .map(this::toResponse);
+                .map(this::_toResponse);
     }
 
     public TransactionResponse getCurrentTransaction(
             Authentication authentication,
             Long transactionId) {
         Customer customer = ownershipService.getCurrentCustomer(authentication);
-        Transaction transaction = findEntity(transactionId);
+        Transaction transaction = _findEntity(transactionId);
         List<Long> accountIds = accountRepository.findAllByCustomerId(customer.getId())
                 .stream()
                 .map(Account::getId)
@@ -166,17 +173,17 @@ public class TransactionService {
             throw new ForbiddenException("Transaction does not belong to the current customer");
         }
 
-        return toResponse(transaction);
+        return _toResponse(transaction);
     }
 
     @Transactional
     public TransactionResponse deposit(
             Authentication authentication,
             CreateDepositDto dto) {
-        ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
+        _ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
         Customer customer = ownershipService.getCurrentCustomer(authentication);
-        Account destinationAccount = findOwnedAccount(authentication, dto.getAccountId());
-        return executeCustomerTransaction(
+        Account destinationAccount = _findOwnedAccount(authentication, dto.getAccountId());
+        return _executeCustomerTransaction(
                 customer,
                 null,
                 destinationAccount,
@@ -193,10 +200,10 @@ public class TransactionService {
     public TransactionResponse withdraw(
             Authentication authentication,
             CreateWithdrawalDto dto) {
-        ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
+        _ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
         Customer customer = ownershipService.getCurrentCustomer(authentication);
-        Account sourceAccount = findOwnedAccount(authentication, dto.getAccountId());
-        return executeCustomerTransaction(
+        Account sourceAccount = _findOwnedAccount(authentication, dto.getAccountId());
+        return _executeCustomerTransaction(
                 customer,
                 sourceAccount,
                 null,
@@ -213,12 +220,12 @@ public class TransactionService {
     public TransactionResponse transfer(
             Authentication authentication,
             CreateTransferDto dto) {
-        ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
+        _ensureIdempotencyKeyAvailable(dto.getIdempotencyKey());
         Customer customer = ownershipService.getCurrentCustomer(authentication);
-        Account sourceAccount = findOwnedAccount(authentication, dto.getSourceAccountId());
+        Account sourceAccount = _findOwnedAccount(authentication, dto.getSourceAccountId());
         Account destinationAccount = accountRepository.findByIdForUpdate(dto.getDestinationAccountId())
                 .orElse(null);
-        return executeCustomerTransaction(
+        return _executeCustomerTransaction(
                 customer,
                 sourceAccount,
                 destinationAccount,
@@ -241,7 +248,7 @@ public class TransactionService {
             String transactionLocation,
             String idempotencyKey) {
         return transactionRepository.findByIdempotencyKey(idempotencyKey)
-                .map(this::toResponse)
+                .map(this::_toResponse)
                 .orElseGet(() -> {
                     Customer customer = customerRepository.findById(customerId)
                             .orElseThrow(() -> new ResourceNotFoundException(
@@ -253,7 +260,7 @@ public class TransactionService {
                             .findByIdForUpdate(destinationAccountId)
                             .orElse(null);
 
-                    return executeCustomerTransaction(
+                    return _executeCustomerTransaction(
                             customer,
                             sourceAccount,
                             destinationAccount,
@@ -267,7 +274,7 @@ public class TransactionService {
                 });
     }
 
-    private TransactionResponse executeCustomerTransaction(
+    private TransactionResponse _executeCustomerTransaction(
             Customer customer,
             Account sourceAccount,
             Account destinationAccount,
@@ -282,7 +289,7 @@ public class TransactionService {
         Account tierAccount = sourceAccount == null ? destinationAccount : sourceAccount;
 
         try {
-            validateCustomerTransaction(
+            _validateCustomerTransaction(
                     customer,
                     sourceAccount,
                     destinationAccount,
@@ -290,17 +297,17 @@ public class TransactionService {
                     amount,
                     fee);
 
-            applyBalanceChanges(
+            _applyBalanceChanges(
                     transactionType,
                     sourceAccount,
                     destinationAccount,
                     amount,
                     fee);
 
-            refreshTier(sourceAccount);
-            refreshTier(destinationAccount);
-            saveAccount(sourceAccount);
-            saveAccount(destinationAccount);
+            _refreshTier(sourceAccount);
+            _refreshTier(destinationAccount);
+            _saveAccount(sourceAccount);
+            _saveAccount(destinationAccount);
 
             Transaction transaction = Transaction.builder()
                     .idempotencyKey(idempotencyKey)
@@ -318,7 +325,9 @@ public class TransactionService {
                     .failureReason(null)
                     .build();
 
-            return toResponse(transactionRepository.save(transaction));
+            Transaction savedTransaction = transactionRepository.save(transaction);
+            fraudDetectionService.analyze(savedTransaction);
+            return _toResponse(savedTransaction);
         } catch (TransactionRejectedException exception) {
             Transaction failedTransaction = Transaction.builder()
                     .idempotencyKey(idempotencyKey)
@@ -336,11 +345,11 @@ public class TransactionService {
                     .failureReason(exception.getMessage())
                     .build();
 
-            return toResponse(transactionRepository.save(failedTransaction));
+            return _toResponse(transactionRepository.save(failedTransaction));
         }
     }
 
-    private void validateCustomerTransaction(
+    private void _validateCustomerTransaction(
             Customer customer,
             Account sourceAccount,
             Account destinationAccount,
@@ -372,7 +381,7 @@ public class TransactionService {
                     "Source and destination accounts must be different");
         }
 
-        if (!isUsable(sourceAccount) || !isUsable(destinationAccount)) {
+        if (!_isUsable(sourceAccount) || !_isUsable(destinationAccount)) {
             throw new TransactionRejectedException(
                     "Only ACTIVE or DORMANT accounts can participate in transactions");
         }
@@ -387,7 +396,7 @@ public class TransactionService {
                 .stream()
                 .map(Account::getId)
                 .toList();
-        DailyWindow dailyWindow = currentVietnameseDay();
+        DailyWindow dailyWindow = _currentVietnameseDay();
         long transactionCount = transactionRepository.countSuccessfulForAccounts(
                 accountIds,
                 dailyWindow.from(),
@@ -405,33 +414,33 @@ public class TransactionService {
         }
     }
 
-    private boolean isUsable(Account account) {
+    private boolean _isUsable(Account account) {
         return account == null
                 || account.getStatus() == com.corebanking.accounts.AccountStatus.ACTIVE
                 || account.getStatus() == com.corebanking.accounts.AccountStatus.DORMANT;
     }
 
-    private void ensureIdempotencyKeyAvailable(String idempotencyKey) {
+    private void _ensureIdempotencyKeyAvailable(String idempotencyKey) {
         if (transactionRepository.existsByIdempotencyKey(idempotencyKey)) {
             throw new ConflictException(
                     "Idempotency key has already been used: " + idempotencyKey);
         }
     }
 
-    private Account findOwnedAccount(Authentication authentication, Long accountId) {
+    private Account _findOwnedAccount(Authentication authentication, Long accountId) {
         Customer customer = ownershipService.getCurrentCustomer(authentication);
         return accountRepository.findByIdAndCustomerId(accountId, customer.getId())
                 .orElseThrow(() -> new ForbiddenException(
                         "Account does not belong to the current customer"));
     }
 
-    private void saveAccount(Account account) {
+    private void _saveAccount(Account account) {
         if (account != null) {
             accountRepository.save(account);
         }
     }
 
-    private DailyWindow currentVietnameseDay() {
+    private DailyWindow _currentVietnameseDay() {
         ZoneOffset vietnamOffset = ZoneOffset.ofHours(7);
         LocalDate vietnamDate = LocalDate.now(vietnamOffset);
         Instant from = vietnamDate.atStartOfDay().toInstant(vietnamOffset);
@@ -439,7 +448,7 @@ public class TransactionService {
     }
 
     public TransactionResponse update(Long id, UpdateTransactionDto dto) {
-        Transaction transaction = findEntity(id);
+        Transaction transaction = _findEntity(id);
         if (dto.getTransactionFee() != null) {
             transaction.setTransactionFee(dto.getTransactionFee());
         }
@@ -447,24 +456,24 @@ public class TransactionService {
             transaction.setTransactionLocation(dto.getTransactionLocation());
         }
 
-        return toResponse(transactionRepository.save(transaction));
+        return _toResponse(transactionRepository.save(transaction));
     }
 
     public void delete(Long id) {
-        transactionRepository.delete(findEntity(id));
+        transactionRepository.delete(_findEntity(id));
     }
 
-    private Transaction findEntity(Long id) {
+    private Transaction _findEntity(Long id) {
         return transactionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + id));
     }
 
-    private Account findAccountForUpdate(Long id) {
+    private Account _findAccountForUpdate(Long id) {
         return accountRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + id));
     }
 
-    private void applyBalanceChanges(
+    private void _applyBalanceChanges(
             TransactionType transactionType,
             Account sourceAccount,
             Account destinationAccount,
@@ -474,23 +483,23 @@ public class TransactionService {
 
         switch (transactionType) {
             case DEPOSIT -> {
-                requireAccount(destinationAccount, "A deposit requires a destination account");
+                _requireAccount(destinationAccount, "A deposit requires a destination account");
                 destinationAccount.setBalance(destinationAccount.getBalance().add(amount));
             }
             case WITHDRAWAL -> {
-                requireAccount(sourceAccount, "A withdrawal requires a source account");
-                debit(sourceAccount, sourceDebit);
+                _requireAccount(sourceAccount, "A withdrawal requires a source account");
+                _debit(sourceAccount, sourceDebit);
             }
             case TRANSFER -> {
-                requireAccount(sourceAccount, "A transfer requires a source account");
-                requireAccount(destinationAccount, "A transfer requires a destination account");
-                debit(sourceAccount, sourceDebit);
+                _requireAccount(sourceAccount, "A transfer requires a source account");
+                _requireAccount(destinationAccount, "A transfer requires a destination account");
+                _debit(sourceAccount, sourceDebit);
                 destinationAccount.setBalance(destinationAccount.getBalance().add(amount));
             }
         }
     }
 
-    private void debit(Account account, BigDecimal amount) {
+    private void _debit(Account account, BigDecimal amount) {
         if (account.getBalance().compareTo(amount) < 0) {
             throw new TransactionRejectedException("Insufficient account balance");
         }
@@ -498,19 +507,19 @@ public class TransactionService {
         account.setBalance(account.getBalance().subtract(amount));
     }
 
-    private void requireAccount(Account account, String message) {
+    private void _requireAccount(Account account, String message) {
         if (account == null) {
             throw new TransactionRejectedException(message);
         }
     }
 
-    private void refreshTier(Account account) {
+    private void _refreshTier(Account account) {
         if (account != null) {
             account.setTier(AccountTier.fromBalance(account.getBalance()));
         }
     }
 
-    private TransactionResponse toResponse(Transaction t) {
+    private TransactionResponse _toResponse(Transaction t) {
         return TransactionResponse.builder()
                 .id(t.getId())
                 .idempotencyKey(t.getIdempotencyKey())
@@ -583,66 +592,66 @@ public class TransactionService {
  *
  * 3. Private helpers
  *
- * - executeCustomerTransaction(...)
+ * - _executeCustomerTransaction(...)
  * Return: TransactionResponse
  * Shared workflow for deposit, withdrawal, and transfer. It validates the
  * operation, changes balances, saves SUCCESS transactions, and saves FAIL
  * transactions when a business rule rejects the operation.
  *
- * - validateCustomerTransaction(...)
+ * - _validateCustomerTransaction(...)
  * Return: void
  * Checks amount, fee, account status, balance-related prerequisites, customer
  * type limits, daily amount limits, and daily transaction count limits.
- * Used by executeCustomerTransaction(...).
+ * Used by _executeCustomerTransaction(...).
  *
- * - isUsable(Account account)
+ * - _isUsable(Account account)
  * Return: boolean
  * Checks whether an account can participate in a transaction. Only ACTIVE and
- * DORMANT accounts are usable. Used by validateCustomerTransaction(...).
+ * DORMANT accounts are usable. Used by _validateCustomerTransaction(...).
  *
- * - findOwnedAccount(Authentication authentication, Long accountId)
+ * - _findOwnedAccount(Authentication authentication, Long accountId)
  * Return: Account
  * Loads an account belonging to the current customer. Used by deposit(...),
  * withdraw(...), and transfer(...).
  *
- * - saveAccount(Account account)
+ * - _saveAccount(Account account)
  * Return: void
  * Saves an account only when it is not null. Used after balance changes.
  *
- * - currentVietnameseDay()
+ * - _currentVietnameseDay()
  * Return: DailyWindow
  * Creates the start and end instants of the current day in UTC+7. Used when
  * calculating daily transaction limits.
  *
- * - findEntity(Long id)
+ * - _findEntity(Long id)
  * Return: Transaction
  * Loads a transaction or throws a not-found exception. Used by CRUD methods
  * and getCurrentTransaction(...).
  *
- * - findAccountForUpdate(Long id)
+ * - _findAccountForUpdate(Long id)
  * Return: Account
  * Loads an account with a pessimistic write lock. Used by create(...).
  *
- * - applyBalanceChanges(...)
+ * - _applyBalanceChanges(...)
  * Return: void
  * Applies deposit, withdrawal, or transfer balance changes. Used by create(...)
- * and executeCustomerTransaction(...).
+ * and _executeCustomerTransaction(...).
  *
- * - debit(Account account, BigDecimal amount)
+ * - _debit(Account account, BigDecimal amount)
  * Return: void
  * Subtracts money from an account after checking its balance. Used by
- * applyBalanceChanges(...).
+ * _applyBalanceChanges(...).
  *
- * - requireAccount(Account account, String message)
+ * - _requireAccount(Account account, String message)
  * Return: void
  * Ensures that a required source or destination account exists. Used by
- * applyBalanceChanges(...).
+ * _applyBalanceChanges(...).
  *
- * - refreshTier(Account account)
+ * - _refreshTier(Account account)
  * Return: void
  * Recalculates the account tier from its balance. Used after balance changes.
  *
- * - toResponse(Transaction transaction)
+ * - _toResponse(Transaction transaction)
  * Return: TransactionResponse
  * Converts the JPA entity to the response DTO used by all public methods.
  */

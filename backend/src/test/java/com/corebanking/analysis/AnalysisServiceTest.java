@@ -36,7 +36,7 @@ class AnalysisServiceTest {
 
     @Test
     void weeklyAnalysisUsesMondayBoundariesAndReturnsEmptyWeeks() {
-        TransactionAnalysisRow aggregate = aggregate(
+        TransactionAnalysisRow aggregate = _aggregate(
                 LocalDate.of(2026, 12, 14),
                 "100.00",
                 "75.00",
@@ -100,7 +100,7 @@ class AnalysisServiceTest {
                 .hasMessage("fromDate must be before or equal to toDate");
     }
 
-    private TransactionAnalysisRow aggregate(
+    private TransactionAnalysisRow _aggregate(
             LocalDate periodStart,
             String totalVolume,
             String maximumAmount,

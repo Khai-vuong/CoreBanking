@@ -1,0 +1,42 @@
+package com.corebanking.security;
+
+import com.corebanking.security.dtos.AlertResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/alerts")
+@PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+public class AlertController {
+    private final AlertService alertService;
+
+    public AlertController(AlertService alertService) {
+        this.alertService = alertService;
+    }
+
+    @GetMapping
+    public Page<AlertResponse> getAlerts(
+            @RequestParam(required = false) Long accountId,
+            @RequestParam(required = false) AlertStatus status,
+            @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+        return alertService.getAlerts(accountId, status, pageable);
+    }
+
+    @GetMapping("/{id}")
+    public AlertResponse getById(@PathVariable Long id) {
+        return alertService.getById(id);
+    }
+
+    @PatchMapping("/{id}/resolve")
+    public AlertResponse resolve(@PathVariable Long id) {
+        return alertService.resolve(id);
+    }
+}

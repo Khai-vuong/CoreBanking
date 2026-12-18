@@ -38,23 +38,23 @@ public class UserService {
                 .status(dto.getStatus() == null ? UserStatus.ACTIVE : dto.getStatus())
                 .build();
 
-        return toResponse(userRepository.save(user));
+        return _toResponse(userRepository.save(user));
     }
 
     public UserResponse getById(Long id) {
-        return toResponse(findEntity(id));
+        return _toResponse(_findEntity(id));
     }
 
     public UserResponse getCurrentUser(Authentication authentication) {
-        return toResponse(ownershipService.getCurrentUser(authentication));
+        return _toResponse(ownershipService.getCurrentUser(authentication));
     }
 
     public Page<UserResponse> getBulk(Pageable pageable) {
-        return userRepository.findAll(pageable).map(this::toResponse);
+        return userRepository.findAll(pageable).map(this::_toResponse);
     }
 
     public UserResponse update(Long id, UpdateUserDto dto) {
-        User user = findEntity(id);
+        User user = _findEntity(id);
         if (dto.getPasswordHash() != null)
             user.setPasswordHash(dto.getPasswordHash());
         if (dto.getCustomerId() != null)
@@ -63,11 +63,11 @@ public class UserService {
             user.setRole(dto.getRole());
         if (dto.getStatus() != null)
             user.setStatus(dto.getStatus());
-        return toResponse(userRepository.save(user));
+        return _toResponse(userRepository.save(user));
     }
 
     public void delete(Long id) {
-        userRepository.delete(findEntity(id));
+        userRepository.delete(_findEntity(id));
     }
 
     @Transactional
@@ -86,12 +86,12 @@ public class UserService {
 
     // private helpers
     // Find entity already has null exception handling
-    private User findEntity(Long id) {
+    private User _findEntity(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + id));
     }
 
-    private UserResponse toResponse(User u) {
+    private UserResponse _toResponse(User u) {
         return UserResponse.builder()
                 .id(u.getId())
                 .username(u.getUsername())

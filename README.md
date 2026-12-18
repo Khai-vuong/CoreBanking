@@ -84,6 +84,16 @@ Weekly chuẩn hóa kỳ theo thứ Hai, tương ứng với `date_trunc('week')
 
 Mỗi response gồm `totalVolume`, `maximumAmount`, `minimumAmount`, `averageAmount` và volume riêng cho `depositVolume`, `transferVolume`, `withdrawalVolume`. Kỳ không có giao dịch vẫn được trả về với các metric bằng `0`.
 
+## Fraud alerts API
+
+Các endpoint alert yêu cầu role `STAFF` hoặc `ADMIN`:
+
+- `GET /api/v1/alerts?accountId=5&status=PENDING&page=0&size=20`
+- `GET /api/v1/alerts/{id}`
+- `PATCH /api/v1/alerts/{id}/resolve`
+
+Alert được tạo sau khi transaction thành công nếu phát hiện một trong các heuristic: transaction lớn từ `100000000 VND` hoặc có từ 3 transaction nguồn thành công trong cùng cửa sổ 10 phút. Có thể cấu hình bằng `SECURITY_FRAUD_LARGE_TRANSACTION_THRESHOLD`, `SECURITY_FRAUD_VELOCITY_WINDOW_MINUTES` và `SECURITY_FRAUD_VELOCITY_COUNT_THRESHOLD`.
+
 ## Chạy backend
 
 ```bash

@@ -42,11 +42,11 @@ public class AccountService {
                 .tier(AccountTier.fromBalance(dto.getBalance()))
                 .build();
 
-        return toResponse(accountRepository.save(account));
+        return _toResponse(accountRepository.save(account));
     }
 
     public AccountResponse getById(Long id) {
-        return toResponse(findEntity(id));
+        return _toResponse(_findEntity(id));
     }
 
     public Page<AccountResponse> getCurrentAccounts(
@@ -54,14 +54,14 @@ public class AccountService {
             Pageable pageable) {
         Customer customer = ownershipService.getCurrentCustomer(authentication);
         return accountRepository.findAllByCustomerId(customer.getId(), pageable)
-                .map(this::toResponse);
+                .map(this::_toResponse);
     }
 
     public AccountResponse getCurrentAccount(
             Authentication authentication,
             Long accountId) {
-        Account account = findOwnedEntity(authentication, accountId);
-        return toResponse(account);
+        Account account = _findOwnedEntity(authentication, accountId);
+        return _toResponse(account);
     }
 
     public AccountResponse createForCurrentCustomer(
@@ -77,14 +77,14 @@ public class AccountService {
                 .tier(AccountTier.BASIC)
                 .build();
 
-        return toResponse(accountRepository.save(account));
+        return _toResponse(accountRepository.save(account));
     }
 
     @Transactional
     public AccountResponse lockCurrentAccount(
             Authentication authentication,
             Long accountId) {
-        Account account = findOwnedEntity(authentication, accountId);
+        Account account = _findOwnedEntity(authentication, accountId);
         if (account.getStatus() == AccountStatus.CLOSED) {
             throw new ForbiddenException("A closed account cannot be locked");
         }
@@ -99,14 +99,14 @@ public class AccountService {
                     AccountStatus.LOCKED,
                     "Locked by account owner",
                     ownershipService.getCurrentUser(authentication));
-            return toResponse(savedAccount);
+            return _toResponse(savedAccount);
         }
 
-        return toResponse(account);
+        return _toResponse(account);
     }
 
     public Page<AccountResponse> getBulk(Pageable pageable) {
-        return accountRepository.findAll(pageable).map(this::toResponse);
+        return accountRepository.findAll(pageable).map(this::_toResponse);
     }
 
     @Transactional
@@ -114,7 +114,7 @@ public class AccountService {
             Authentication authentication,
             Long id,
             UpdateAccountDto dto) {
-        Account account = findEntity(id);
+        Account account = _findEntity(id);
         AccountStatus oldStatus = account.getStatus();
         if (dto.getTransactionLimit() != null) {
             account.setTransactionLimit(dto.getTransactionLimit());
@@ -134,25 +134,25 @@ public class AccountService {
                     ownershipService.getCurrentUser(authentication));
         }
 
-        return toResponse(savedAccount);
+        return _toResponse(savedAccount);
     }
 
     public void delete(Long id) {
-        accountRepository.delete(findEntity(id));
+        accountRepository.delete(_findEntity(id));
     }
 
-    private Account findEntity(Long id) {
+    private Account _findEntity(Long id) {
         return accountRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + id));
     }
 
-    private Account findOwnedEntity(Authentication authentication, Long accountId) {
+    private Account _findOwnedEntity(Authentication authentication, Long accountId) {
         Customer customer = ownershipService.getCurrentCustomer(authentication);
         return accountRepository.findByIdAndCustomerId(accountId, customer.getId())
                 .orElseThrow(() -> new ForbiddenException("Account does not belong to the current customer"));
     }
 
-    private AccountResponse toResponse(Account account) {
+    private AccountResponse _toResponse(Account account) {
         return AccountResponse.builder()
                 .id(account.getId())
                 .customerId(account.getCustomerId())

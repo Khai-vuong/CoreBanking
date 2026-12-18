@@ -49,7 +49,7 @@ public class ScheduledPaymentService {
             Authentication authentication,
             CreateScheduledPaymentDto dto) {
         Customer customer = ownershipService.getCurrentCustomer(authentication);
-        validateCron(dto.getCronExpression());
+        _validateCron(dto.getCronExpression());
 
         if (dto.getSourceAccountId().equals(dto.getDestinationAccountId())) {
             throw new IllegalArgumentException(
@@ -74,13 +74,13 @@ public class ScheduledPaymentService {
                         : dto.getTransactionFee())
                 .transactionLocation(dto.getTransactionLocation())
                 .cronExpression(dto.getCronExpression())
-                .nextExecutionAt(nextExecution(dto.getCronExpression(), now))
+                .nextExecutionAt(_nextExecution(dto.getCronExpression(), now))
                 .status(ScheduledPaymentStatus.ACTIVE)
                 .createdAt(now)
                 .updatedAt(now)
                 .build();
 
-        return toResponse(scheduledPaymentRepository.save(payment));
+        return _toResponse(scheduledPaymentRepository.save(payment));
     }
 
     public Page<ScheduledPaymentResponse> getCurrent(
@@ -88,46 +88,46 @@ public class ScheduledPaymentService {
             Pageable pageable) {
         Long customerId = ownershipService.getCurrentCustomer(authentication).getId();
         return scheduledPaymentRepository.findAllByCustomerId(customerId, pageable)
-                .map(this::toResponse);
+                .map(this::_toResponse);
     }
 
     public ScheduledPaymentResponse getCurrentById(
             Authentication authentication,
             Long id) {
         Long customerId = ownershipService.getCurrentCustomer(authentication).getId();
-        return toResponse(scheduledPaymentRepository.findByIdAndCustomerId(id, customerId)
+        return _toResponse(scheduledPaymentRepository.findByIdAndCustomerId(id, customerId)
                 .orElseThrow(() -> new ForbiddenException(
                         "Scheduled payment does not belong to the current customer")));
     }
 
     @Transactional
     public ScheduledPaymentResponse pause(Authentication authentication, Long id) {
-        ScheduledPayment payment = findOwned(authentication, id);
+        ScheduledPayment payment = _findOwned(authentication, id);
         payment.setStatus(ScheduledPaymentStatus.PAUSED);
         payment.setUpdatedAt(Instant.now());
-        return toResponse(scheduledPaymentRepository.save(payment));
+        return _toResponse(scheduledPaymentRepository.save(payment));
     }
 
     @Transactional
     public ScheduledPaymentResponse resume(Authentication authentication, Long id) {
-        ScheduledPayment payment = findOwned(authentication, id);
+        ScheduledPayment payment = _findOwned(authentication, id);
         if (payment.getStatus() == ScheduledPaymentStatus.CANCELLED) {
             throw new IllegalArgumentException("Cancelled scheduled payment cannot be resumed");
         }
         payment.setStatus(ScheduledPaymentStatus.ACTIVE);
         payment.setFailureReason(null);
-        payment.setNextExecutionAt(nextExecution(payment.getCronExpression(), Instant.now()));
+        payment.setNextExecutionAt(_nextExecution(payment.getCronExpression(), Instant.now()));
         payment.setUpdatedAt(Instant.now());
-        return toResponse(scheduledPaymentRepository.save(payment));
+        return _toResponse(scheduledPaymentRepository.save(payment));
     }
 
     @Transactional
     public ScheduledPaymentResponse cancel(Authentication authentication, Long id) {
-        ScheduledPayment payment = findOwned(authentication, id);
+        ScheduledPayment payment = _findOwned(authentication, id);
         payment.setStatus(ScheduledPaymentStatus.CANCELLED);
         payment.setNextExecutionAt(null);
         payment.setUpdatedAt(Instant.now());
-        return toResponse(scheduledPaymentRepository.save(payment));
+        return _toResponse(scheduledPaymentRepository.save(payment));
     }
 
     @Transactional
@@ -141,11 +141,11 @@ public class ScheduledPaymentService {
                     .filter(payment -> payment.getStatus() == ScheduledPaymentStatus.ACTIVE)
                     .filter(payment -> payment.getNextExecutionAt() != null
                             && !payment.getNextExecutionAt().isAfter(now))
-                    .ifPresent(this::executeOnce);
+                    .ifPresent(this::_executeOnce);
         }
     }
 
-    private void executeOnce(ScheduledPayment payment) {
+    private void _executeOnce(ScheduledPayment payment) {
         Instant executionAt = payment.getNextExecutionAt();
         String idempotencyKey = "scheduled-payment:" + payment.getId() + ":" + executionAt;
 
@@ -161,19 +161,19 @@ public class ScheduledPaymentService {
 
             payment.setLastExecutedAt(Instant.now());
             if (result.status() == TransactionStatus.FAIL) {
-                markFailed(payment, result.failureReason());
+                _markFailed(payment, result.failureReason());
                 return;
             }
 
-            payment.setNextExecutionAt(nextExecution(payment.getCronExpression(), Instant.now()));
+            payment.setNextExecutionAt(_nextExecution(payment.getCronExpression(), Instant.now()));
             payment.setUpdatedAt(Instant.now());
             scheduledPaymentRepository.save(payment);
         } catch (RuntimeException exception) {
-            markFailed(payment, exception.getMessage());
+            _markFailed(payment, exception.getMessage());
         }
     }
 
-    private void markFailed(ScheduledPayment payment, String reason) {
+    private void _markFailed(ScheduledPayment payment, String reason) {
         payment.setStatus(ScheduledPaymentStatus.FAILED);
         payment.setFailureReason(reason == null ? "Scheduled transaction failed" : reason);
         payment.setNextExecutionAt(null);
@@ -181,14 +181,14 @@ public class ScheduledPaymentService {
         scheduledPaymentRepository.save(payment);
     }
 
-    private ScheduledPayment findOwned(Authentication authentication, Long id) {
+    private ScheduledPayment _findOwned(Authentication authentication, Long id) {
         Long customerId = ownershipService.getCurrentCustomer(authentication).getId();
         return scheduledPaymentRepository.findByIdAndCustomerId(id, customerId)
                 .orElseThrow(() -> new ForbiddenException(
                         "Scheduled payment does not belong to the current customer"));
     }
 
-    private void validateCron(String expression) {
+    private void _validateCron(String expression) {
         try {
             CronExpression.parse(expression);
         } catch (IllegalArgumentException exception) {
@@ -199,13 +199,13 @@ public class ScheduledPaymentService {
         }
     }
 
-    private Instant nextExecution(String expression, Instant from) {
+    private Instant _nextExecution(String expression, Instant from) {
         return CronExpression.parse(expression)
                 .next(from.atZone(VIETNAM_OFFSET))
                 .toInstant();
     }
 
-    private ScheduledPaymentResponse toResponse(ScheduledPayment payment) {
+    private ScheduledPaymentResponse _toResponse(ScheduledPayment payment) {
         return ScheduledPaymentResponse.builder()
                 .id(payment.getId())
                 .customerId(payment.getCustomerId())

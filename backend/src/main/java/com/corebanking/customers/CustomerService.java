@@ -41,7 +41,7 @@ public class CustomerService {
                                 : dto.getCustomerType())
                 .build();
 
-        return toResponse(customerRepository.save(customer));
+        return _toResponse(customerRepository.save(customer));
     }
 
     public CustomerResponse getById(Long id) {
@@ -54,11 +54,11 @@ public class CustomerService {
     }
 
     public Page<CustomerResponse> getBulk(Pageable pageable) {
-        return customerRepository.findAll(pageable).map(this::toResponse);
+        return customerRepository.findAll(pageable).map(this::_toResponse);
     }
 
     public CustomerResponse update(Long id, UpdateCustomerDto dto) {
-        Customer customer = findEntity(id);
+        Customer customer = _findEntity(id);
         if (dto.getName() != null) {
             customer.setName(dto.getName());
         }
@@ -75,13 +75,13 @@ public class CustomerService {
             customer.setCustomerType(dto.getCustomerType());
         }
 
-        CustomerResponse response = toResponse(customerRepository.save(customer));
+        CustomerResponse response = _toResponse(customerRepository.save(customer));
         customerProfileCacheService.evict(id);
         return response;
     }
 
     public void delete(Long id) {
-        customerRepository.delete(findEntity(id));
+        customerRepository.delete(_findEntity(id));
         customerProfileCacheService.evict(id);
     }
 
@@ -97,17 +97,17 @@ public class CustomerService {
             customer.setPhone(dto.getPhone());
         }
 
-        CustomerResponse response = toResponse(customerRepository.save(customer));
+        CustomerResponse response = _toResponse(customerRepository.save(customer));
         customerProfileCacheService.evict(customer.getId());
         return response;
     }
 
-    private Customer findEntity(Long id) {
+    private Customer _findEntity(Long id) {
         return customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + id));
     }
 
-    private CustomerResponse toResponse(Customer customer) {
+    private CustomerResponse _toResponse(Customer customer) {
         return CustomerResponse.builder()
                 .id(customer.getId())
                 .name(customer.getName())

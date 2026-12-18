@@ -18,35 +18,35 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleForbidden(
             ForbiddenException exception,
             HttpServletRequest request) {
-        return buildResponse(HttpStatus.FORBIDDEN, exception.getMessage(), request);
+        return _buildResponse(HttpStatus.FORBIDDEN, exception.getMessage(), request);
     }
 
     @ExceptionHandler(TransactionRejectedException.class)
     public ResponseEntity<ApiErrorResponse> handleTransactionRejected(
             TransactionRejectedException exception,
             HttpServletRequest request) {
-        return buildResponse(HttpStatus.FORBIDDEN, exception.getMessage(), request);
+        return _buildResponse(HttpStatus.FORBIDDEN, exception.getMessage(), request);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleNotFound(
             ResourceNotFoundException exception,
             HttpServletRequest request) {
-        return buildResponse(HttpStatus.NOT_FOUND, exception.getMessage(), request);
+        return _buildResponse(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ApiErrorResponse> handleConflict(
             ConflictException exception,
             HttpServletRequest request) {
-        return buildResponse(HttpStatus.CONFLICT, exception.getMessage(), request);
+        return _buildResponse(HttpStatus.CONFLICT, exception.getMessage(), request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException exception,
             HttpServletRequest request) {
-        return buildResponse(
+        return _buildResponse(
                 HttpStatus.CONFLICT,
                 "The request conflicts with existing data, possibly because the idempotency key was already used",
                 request);
@@ -56,7 +56,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleBadCredentials(
             BadCredentialsException exception,
             HttpServletRequest request) {
-        return buildResponse(HttpStatus.UNAUTHORIZED, exception.getMessage(), request);
+        return _buildResponse(HttpStatus.UNAUTHORIZED, exception.getMessage(), request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -69,17 +69,17 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining(", "));
 
-        return buildResponse(HttpStatus.BAD_REQUEST, message, request);
+        return _buildResponse(HttpStatus.BAD_REQUEST, message, request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(
             IllegalArgumentException exception,
             HttpServletRequest request) {
-        return buildResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+        return _buildResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
     }
 
-    private ResponseEntity<ApiErrorResponse> buildResponse(
+    private ResponseEntity<ApiErrorResponse> _buildResponse(
             HttpStatus status,
             String message,
             HttpServletRequest request) {

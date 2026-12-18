@@ -24,7 +24,7 @@ public class CustomerProfileCacheService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Customer not found: " + id));
 
-        return toResponse(customer);
+        return _toResponse(customer);
     }
 
     @CacheEvict(
@@ -34,7 +34,7 @@ public class CustomerProfileCacheService {
         // The cache entry is removed after customer data changes.
     }
 
-    private CustomerResponse toResponse(Customer customer) {
+    private CustomerResponse _toResponse(Customer customer) {
         return CustomerResponse.builder()
                 .id(customer.getId())
                 .name(customer.getName())

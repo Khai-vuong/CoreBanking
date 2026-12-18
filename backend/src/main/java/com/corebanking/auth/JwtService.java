@@ -18,7 +18,7 @@ public class JwtService {
     public JwtService(
             @Value("${security.jwt.secret}") String secret,
             @Value("${security.jwt.expiration-ms}") long expirationMs) {
-        this.signingKey = createSigningKey(secret);
+        this.signingKey = _createSigningKey(secret);
         this.expirationMs = expirationMs;
     }
 
@@ -35,11 +35,11 @@ public class JwtService {
     }
 
     public String extractUsername(String token) {
-        return parseClaims(token).getSubject();
+        return _parseClaims(token).getSubject();
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
-        Claims claims = parseClaims(token);
+        Claims claims = _parseClaims(token);
 
         return claims.getSubject().equals(userDetails.getUsername())
                 && claims.getExpiration().after(new Date());
@@ -49,7 +49,7 @@ public class JwtService {
         return expirationMs;
     }
 
-    private Claims parseClaims(String token) {
+    private Claims _parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(signingKey)
                 .build()
@@ -57,7 +57,7 @@ public class JwtService {
                 .getPayload();
     }
 
-    private SecretKey createSigningKey(String secret) {
+    private SecretKey _createSigningKey(String secret) {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 }

@@ -39,19 +39,19 @@ public class TransactionLimitProperties {
 
     public Limits forCustomerType(CustomerType customerType) {
         return switch (customerType) {
-            case VIP -> toVnd(vipPerTransaction, vipDailyTotal, vipDailyCount);
-            case ORGANIZATION -> toVnd(
+            case VIP -> _toVnd(vipPerTransaction, vipDailyTotal, vipDailyCount);
+            case ORGANIZATION -> _toVnd(
                     organizationPerTransaction,
                     organizationDailyTotal,
                     organizationDailyCount);
-            case PERSONAL -> toVnd(
+            case PERSONAL -> _toVnd(
                     personalPerTransaction,
                     personalDailyTotal,
                     personalDailyCount);
         };
     }
 
-    private Limits toVnd(
+    private Limits _toVnd(
             BigDecimal perTransactionMillion,
             BigDecimal dailyTotalMillion,
             long dailyCount) {

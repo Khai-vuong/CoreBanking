@@ -53,7 +53,7 @@ public class AuthService {
         User savedUser = userRepository.save(user);
         UserDetails userDetails = userDetailsService.loadUserByUsername(savedUser.getUsername());
 
-        return createAuthResponse(savedUser, userDetails);
+        return _createAuthResponse(savedUser, userDetails);
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -66,10 +66,10 @@ public class AuthService {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        return createAuthResponse(user, userDetails);
+        return _createAuthResponse(user, userDetails);
     }
 
-    private AuthResponse createAuthResponse(User user, UserDetails userDetails) {
+    private AuthResponse _createAuthResponse(User user, UserDetails userDetails) {
         return AuthResponse.builder()
                 .accessToken(jwtService.generateToken(userDetails))
                 .tokenType("Bearer")

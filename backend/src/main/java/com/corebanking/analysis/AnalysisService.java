@@ -40,18 +40,18 @@ public class AnalysisService {
             LocalDate fromDate,
             LocalDate toDate) {
         LocalDate today = LocalDate.now(clock);
-        LocalDate firstWeek = startOfWeek(fromDate == null ? today : fromDate);
-        LocalDate lastWeek = startOfWeek(toDate == null ? today : toDate);
+        LocalDate firstWeek = _startOfWeek(fromDate == null ? today : fromDate);
+        LocalDate lastWeek = _startOfWeek(toDate == null ? today : toDate);
 
-        validateRange(firstWeek, lastWeek);
+        _validateRange(firstWeek, lastWeek);
 
-        List<TransactionAnalysisRow> aggregates = findAggregates(
+        List<TransactionAnalysisRow> aggregates = _findAggregates(
                 WEEK,
                 firstWeek,
                 lastWeek.plusWeeks(1));
-        Map<LocalDate, TransactionAnalysisRow> aggregateByPeriod = indexByPeriod(aggregates);
+        Map<LocalDate, TransactionAnalysisRow> aggregateByPeriod = _indexByPeriod(aggregates);
 
-        return buildResponses(
+        return _buildResponses(
                 firstWeek,
                 lastWeek,
                 period -> period.plusWeeks(1),
@@ -62,13 +62,13 @@ public class AnalysisService {
         int selectedYear = year == null ? LocalDate.now(clock).getYear() : year;
         LocalDate firstQuarter = LocalDate.of(selectedYear, 1, 1);
         LocalDate nextYear = firstQuarter.plusYears(1);
-        List<TransactionAnalysisRow> aggregates = findAggregates(
+        List<TransactionAnalysisRow> aggregates = _findAggregates(
                 QUARTER,
                 firstQuarter,
                 nextYear);
-        Map<LocalDate, TransactionAnalysisRow> aggregateByPeriod = indexByPeriod(aggregates);
+        Map<LocalDate, TransactionAnalysisRow> aggregateByPeriod = _indexByPeriod(aggregates);
 
-        return buildResponses(
+        return _buildResponses(
                 firstQuarter,
                 firstQuarter.plusMonths(9),
                 period -> period.plusMonths(3),
@@ -79,20 +79,20 @@ public class AnalysisService {
         int currentYear = LocalDate.now(clock).getYear();
         LocalDate firstYear = LocalDate.of(currentYear - 4, 1, 1);
         LocalDate nextYear = LocalDate.of(currentYear + 1, 1, 1);
-        List<TransactionAnalysisRow> aggregates = findAggregates(
+        List<TransactionAnalysisRow> aggregates = _findAggregates(
                 YEAR,
                 firstYear,
                 nextYear);
-        Map<LocalDate, TransactionAnalysisRow> aggregateByPeriod = indexByPeriod(aggregates);
+        Map<LocalDate, TransactionAnalysisRow> aggregateByPeriod = _indexByPeriod(aggregates);
 
-        return buildResponses(
+        return _buildResponses(
                 firstYear,
                 LocalDate.of(currentYear, 1, 1),
                 period -> period.plusYears(1),
                 aggregateByPeriod);
     }
 
-    private List<TransactionAnalysisRow> findAggregates(
+    private List<TransactionAnalysisRow> _findAggregates(
             String period,
             LocalDate fromDate,
             LocalDate toDateExclusive) {
@@ -105,7 +105,7 @@ public class AnalysisService {
                 toTime);
     }
 
-    private List<TransactionAnalysisResponse> buildResponses(
+    private List<TransactionAnalysisResponse> _buildResponses(
             LocalDate firstPeriod,
             LocalDate lastPeriod,
             UnaryOperator<LocalDate> nextPeriod,
@@ -120,15 +120,15 @@ public class AnalysisService {
                     .apply(period)
                     .minusDays(1);
 
-            if (hasVolume(aggregate)) {
-                responses.add(toResponse(period, periodEnd, aggregate));
+            if (_hasVolume(aggregate)) {
+                responses.add(_toResponse(period, periodEnd, aggregate));
             }
         }
 
         return responses;
     }
 
-    private TransactionAnalysisResponse toResponse(
+    private TransactionAnalysisResponse _toResponse(
             LocalDate periodStart,
             LocalDate periodEnd,
             TransactionAnalysisRow aggregate) {
@@ -145,14 +145,14 @@ public class AnalysisService {
                 .build();
     }
 
-    private boolean hasVolume(TransactionAnalysisRow aggregate) {
+    private boolean _hasVolume(TransactionAnalysisRow aggregate) {
         return aggregate != null
                 && aggregate.getTotalVolume() != null
                 && aggregate.getTotalVolume()
                         .compareTo(ZERO) > 0;
     }
 
-    private Map<LocalDate, TransactionAnalysisRow> indexByPeriod(
+    private Map<LocalDate, TransactionAnalysisRow> _indexByPeriod(
             List<TransactionAnalysisRow> aggregates) {
         Map<LocalDate, TransactionAnalysisRow> aggregateByPeriod = new HashMap<>();
         for (TransactionAnalysisRow aggregate : aggregates) {
@@ -162,11 +162,11 @@ public class AnalysisService {
         return aggregateByPeriod;
     }
 
-    private LocalDate startOfWeek(LocalDate date) {
+    private LocalDate _startOfWeek(LocalDate date) {
         return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
-    private void validateRange(LocalDate firstPeriod, LocalDate lastPeriod) {
+    private void _validateRange(LocalDate firstPeriod, LocalDate lastPeriod) {
         if (firstPeriod.isAfter(lastPeriod)) {
             throw new IllegalArgumentException("fromDate must be before or equal to toDate");
         }

@@ -36,15 +36,15 @@ public class TransactionRepositoryImpl implements TransactionRepositoryCustom {
                 + "left join Customer receiver "
                 + "on receiver.id = destinationAccount.customerId ";
 
-        String whereClause = buildWhereClause(filter);
+        String whereClause = _buildWhereClause(filter);
         String queryText = "select transaction" + joins + whereClause
-                + buildOrderClause(pageable);
+                + _buildOrderClause(pageable);
         String countQueryText = "select count(transaction)" + joins + whereClause;
 
         TypedQuery<Transaction> query = entityManager.createQuery(queryText, Transaction.class);
         TypedQuery<Long> countQuery = entityManager.createQuery(countQueryText, Long.class);
-        applyParameters(query, filter);
-        applyParameters(countQuery, filter);
+        _applyParameters(query, filter);
+        _applyParameters(countQuery, filter);
 
         query.setFirstResult((int) pageable.getOffset());
         query.setMaxResults(pageable.getPageSize());
@@ -55,7 +55,7 @@ public class TransactionRepositoryImpl implements TransactionRepositoryCustom {
                 countQuery.getSingleResult());
     }
 
-    private String buildWhereClause(TransactionFilter filter) {
+    private String _buildWhereClause(TransactionFilter filter) {
         List<String> conditions = new ArrayList<>();
 
         if (filter.fromDate() != null) {
@@ -76,13 +76,13 @@ public class TransactionRepositoryImpl implements TransactionRepositoryCustom {
         if (filter.status() != null) {
             conditions.add("transaction.status = :status");
         }
-        if (hasText(filter.transactionLocation())) {
+        if (_hasText(filter.transactionLocation())) {
             conditions.add("lower(transaction.transactionLocation) like lower(:transactionLocation)");
         }
-        if (hasText(filter.senderName())) {
+        if (_hasText(filter.senderName())) {
             conditions.add("lower(sender.name) like lower(:senderName)");
         }
-        if (hasText(filter.receiverName())) {
+        if (_hasText(filter.receiverName())) {
             conditions.add("lower(receiver.name) like lower(:receiverName)");
         }
 
@@ -91,7 +91,7 @@ public class TransactionRepositoryImpl implements TransactionRepositoryCustom {
                 : " where " + String.join(" and ", conditions);
     }
 
-    private String buildOrderClause(Pageable pageable) {
+    private String _buildOrderClause(Pageable pageable) {
         List<String> orderExpressions = new ArrayList<>();
 
         for (Sort.Order order : pageable.getSort()) {
@@ -119,7 +119,7 @@ public class TransactionRepositoryImpl implements TransactionRepositoryCustom {
         return " order by " + String.join(", ", orderExpressions);
     }
 
-    private void applyParameters(
+    private void _applyParameters(
             jakarta.persistence.Query query,
             TransactionFilter filter) {
         if (filter.fromDate() != null) {
@@ -145,18 +145,18 @@ public class TransactionRepositoryImpl implements TransactionRepositoryCustom {
         if (filter.status() != null) {
             query.setParameter("status", filter.status());
         }
-        if (hasText(filter.transactionLocation())) {
+        if (_hasText(filter.transactionLocation())) {
             query.setParameter("transactionLocation", "%" + filter.transactionLocation().trim() + "%");
         }
-        if (hasText(filter.senderName())) {
+        if (_hasText(filter.senderName())) {
             query.setParameter("senderName", "%" + filter.senderName().trim() + "%");
         }
-        if (hasText(filter.receiverName())) {
+        if (_hasText(filter.receiverName())) {
             query.setParameter("receiverName", "%" + filter.receiverName().trim() + "%");
         }
     }
 
-    private boolean hasText(String value) {
+    private boolean _hasText(String value) {
         return value != null && !value.isBlank();
     }
 }

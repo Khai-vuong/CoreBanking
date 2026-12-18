@@ -64,7 +64,7 @@ public class BasicStatisticService {
         Map<String, Long> customerCounts = new TreeMap<>();
 
         for (Object[] row : customerRepository.countCustomersGroupedByLocation()) {
-            String location = normalizeLocation((String) row[0]);
+            String location = _normalizeLocation((String) row[0]);
             long count = ((Number) row[1]).longValue();
 
             // Added merge because the location is normalized
@@ -79,7 +79,7 @@ public class BasicStatisticService {
                 .toList();
     }
 
-    private String normalizeLocation(String location) {
+    private String _normalizeLocation(String location) {
         if (location == null || location.isBlank()) {
             return UNKNOWN_LOCATION;
         }
