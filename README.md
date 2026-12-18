@@ -72,6 +72,18 @@ Các domain `customers`, `users`, `accounts`, `transactions` đều có:
 
 Request DTO nằm trong thư mục `dtos` của từng domain. Password trong `CreateUserDto`/`UpdateUserDto` hiện được đặt tên là `passwordHash`; cần tích hợp `PasswordEncoder` trước khi dùng đăng nhập thật.
 
+## Transaction analysis API
+
+Các endpoint phân tích giao dịch yêu cầu role `STAFF` hoặc `ADMIN` và chỉ tổng hợp giao dịch có `status = SUCCESS`:
+
+- `GET /api/v1/analysis/transactions/weekly?fromDate=2026-01-01&toDate=2026-12-31`
+- `GET /api/v1/analysis/transactions/quarterly?year=2026`
+- `GET /api/v1/analysis/transactions/yearly`
+
+Weekly chuẩn hóa kỳ theo thứ Hai, tương ứng với `date_trunc('week')` của PostgreSQL. `fromDate` và `toDate` không bắt buộc; nếu bỏ trống, hệ thống dùng tuần hiện tại. Quarterly trả đủ 4 quý của năm được chọn, mặc định là năm hiện tại. Yearly trả 5 năm gần nhất, bao gồm năm hiện tại.
+
+Mỗi response gồm `totalVolume`, `maximumAmount`, `minimumAmount`, `averageAmount` và volume riêng cho `depositVolume`, `transferVolume`, `withdrawalVolume`. Kỳ không có giao dịch vẫn được trả về với các metric bằng `0`.
+
 ## Chạy backend
 
 ```bash
