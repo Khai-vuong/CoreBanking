@@ -15,6 +15,7 @@ Xây dựng một core banking mô phỏng để học Spring Boot, thiết kế
 - Mọi thay đổi nghiệp vụ quan trọng cần có test; không dùng số dư hoặc giao dịch giả như dữ liệu thật.
 - Không commit secrets. Dùng biến môi trường cho thông tin kết nối.
 - Với các thay đổi liên quan số dư, tiền tệ hoặc giao dịch, phải kiểm tra tính chính xác, idempotency và transaction boundary.
+- Tác vụ nặng như xuất file phải chạy async qua job có trạng thái; fraud detection chỉ được chạy sau khi transaction commit bằng transactional event listener.
 
 ## Quy trình mặc định
 

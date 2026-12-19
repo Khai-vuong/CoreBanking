@@ -104,6 +104,16 @@ GET /api/v1/file-exports/statements?accountId=5&fromDate=2026-01-01&toDate=2026-
 GET /api/v1/file-exports/statements?accountId=5&fromDate=2026-01-01&toDate=2026-12-31&format=PDF
 ```
 
+Với file lớn, có thể dùng chế độ async:
+
+```text
+POST /api/v1/file-exports/statements/async?accountId=5&fromDate=2026-01-01&toDate=2026-12-31&format=EXCEL
+GET  /api/v1/file-exports/jobs/{jobId}
+GET  /api/v1/file-exports/jobs/{jobId}/download
+```
+
+Job chuyển qua các trạng thái `PENDING`, `PROCESSING`, `COMPLETED` hoặc `FAILED`. Chỉ tải file khi job ở trạng thái `COMPLETED`.
+
 Sao kê chỉ gồm transaction `SUCCESS`, phân loại debit cho transfer out/withdraw và credit cho transfer in/deposit. Transfer hiển thị tên customer gửi/nhận. File có hàng tổng debit, credit, phí và số dư cuối kỳ; file Excel có biểu đồ xu hướng Debit/Credit. Header sử dụng `Ngân hàng XYZ`, Excel dùng Arial và PDF dùng font Unicode DejaVu Sans (có thể override bằng `FILE_EXPORT_PDF_FONT_PATH`).
 
 ## Chạy backend

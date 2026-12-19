@@ -51,13 +51,23 @@ public class FileExportService {
             Long accountId,
             LocalDate fromDate,
             LocalDate toDate) {
-        if (fromDate == null || toDate == null || fromDate.isAfter(toDate)) {
-            throw new IllegalArgumentException("fromDate must be before or equal to toDate");
-        }
+        _validateDates(fromDate, toDate);
+        _assertCanAccess(authentication, accountId);
+        return generateStatement(accountId, fromDate, toDate);
+    }
 
+    public void assertCanAccess(Authentication authentication, Long accountId) {
+        _assertCanAccess(authentication, accountId);
+    }
+
+    @Transactional(readOnly = true)
+    public StatementExportData generateStatement(
+            Long accountId,
+            LocalDate fromDate,
+            LocalDate toDate) {
+        _validateDates(fromDate, toDate);
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountId));
-        _checkAccess(authentication, account);
 
         Customer accountCustomer = customerRepository.findById(account.getCustomerId())
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -102,12 +112,20 @@ public class FileExportService {
                 endingBalance);
     }
 
-    private void _checkAccess(Authentication authentication, Account account) {
+    private void _assertCanAccess(Authentication authentication, Long accountId) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountId));
         boolean privileged = authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_STAFF")
                         || authority.getAuthority().equals("ROLE_ADMIN"));
         if (!privileged && !ownershipService.ownsCustomer(authentication, account.getCustomerId())) {
             throw new ForbiddenException("You do not own this account");
+        }
+    }
+
+    private void _validateDates(LocalDate fromDate, LocalDate toDate) {
+        if (fromDate == null || toDate == null || fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("fromDate must be before or equal to toDate");
         }
     }
 

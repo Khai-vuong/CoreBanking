@@ -6,7 +6,6 @@ import com.corebanking.accounts.AccountTier;
 import com.corebanking.auth.OwnershipService;
 import com.corebanking.customers.Customer;
 import com.corebanking.customers.CustomerRepository;
-import com.corebanking.security.FraudDetectionService;
 import com.corebanking.shared.ForbiddenException;
 import com.corebanking.shared.ConflictException;
 import com.corebanking.transactions.dtos.CreateTransactionDto;
@@ -23,6 +22,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,7 +37,7 @@ public class TransactionService {
     private final OwnershipService ownershipService;
     private final TransactionLimitProperties transactionLimitProperties;
     private final CustomerRepository customerRepository;
-    private final FraudDetectionService fraudDetectionService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TransactionService(
             TransactionRepository transactionRepository,
@@ -45,13 +45,13 @@ public class TransactionService {
             OwnershipService ownershipService,
             TransactionLimitProperties transactionLimitProperties,
             CustomerRepository customerRepository,
-            FraudDetectionService fraudDetectionService) {
+            ApplicationEventPublisher eventPublisher) {
         this.transactionRepository = transactionRepository;
         this.accountRepository = accountRepository;
         this.ownershipService = ownershipService;
         this.transactionLimitProperties = transactionLimitProperties;
         this.customerRepository = customerRepository;
-        this.fraudDetectionService = fraudDetectionService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -110,8 +110,7 @@ public class TransactionService {
 
         Transaction savedTransaction = transactionRepository.save(transaction);
 
-        // Perform fraud detection
-        fraudDetectionService.analyze(savedTransaction);
+        eventPublisher.publishEvent(new TransactionCompletedEvent(savedTransaction.getId()));
         _refreshTier(savedSourceAccount);
         _refreshTier(savedDestinationAccount);
 
@@ -326,7 +325,7 @@ public class TransactionService {
                     .build();
 
             Transaction savedTransaction = transactionRepository.save(transaction);
-            fraudDetectionService.analyze(savedTransaction);
+            eventPublisher.publishEvent(new TransactionCompletedEvent(savedTransaction.getId()));
             return _toResponse(savedTransaction);
         } catch (TransactionRejectedException exception) {
             Transaction failedTransaction = Transaction.builder()
