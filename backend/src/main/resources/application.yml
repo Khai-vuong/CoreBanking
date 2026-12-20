@@ -28,7 +28,13 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 server:
   port: ${SERVER_PORT:8080}
@@ -41,3 +47,6 @@ security:
 logging:
   level:
     com.corebanking.auth: DEBUG
+
+springdoc:
+  show-actuator: true

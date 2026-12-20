@@ -1,5 +1,6 @@
 package com.corebanking.auth;
 
+import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -58,13 +59,19 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
-                        "/api/v1/auth/**",
-                        "/api/v1/health",
+                                "/api/v1/auth/**",
+                                "/api/v1/health",
                                 "/actuator/health",
-                                "/swagger-ui.html",
-                                "/swagger-ui/**",
-                                "/v3/api-docs/**")
+                        "/swagger-ui.html",
+                        "/swagger-ui/**",
+                        "/v3/api-docs/**")
                         .permitAll()
+                        .requestMatchers(EndpointRequest.to("health"))
+                        .permitAll()
+                        .requestMatchers("/actuator")
+                        .hasAnyAuthority("ROLE_STAFF", "ROLE_ADMIN")
+                        .requestMatchers(EndpointRequest.toAnyEndpoint())
+                        .hasAnyAuthority("ROLE_STAFF", "ROLE_ADMIN")
                         .anyRequest()
                         .authenticated())
                 .addFilterBefore(

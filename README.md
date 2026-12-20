@@ -2,9 +2,82 @@
 
 Monorepo học tập để xây dựng một hệ thống ngân hàng mô phỏng, ưu tiên backend và phân tích dữ liệu trên mock data.
 
-## Cấu trúc
+## Chạy nhanh toàn bộ dự án bằng Docker Compose
 
-```text
+### Yêu cầu
+
+- Docker Desktop đã được cài đặt và đang chạy.
+- Git để clone repository.
+
+### Khởi động
+
+Clone project và đi vào thư mục gốc:
+
+```bash
+git clone <repository-url>
+cd core-banking
+```
+
+Tạo file `.env` từ file `.env.example` mẫu.
+Copy tất cả nội dung và điền các giá trị vào
+
+Khởi động PostgreSQL, Redis và backend bằng một lệnh:
+
+```bash
+docker compose up -d --build
+```
+
+Sau khi khởi động thành công:
+
+- Backend: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+
+- Health check: `http://localhost:8080/actuator/health`
+- Metrics: `http://localhost:8080/actuator/metrics` (STAFF/ADMIN)
+- Prometheus metrics: `http://localhost:8080/actuator/prometheus` (STAFF/ADMIN)
+- PostgreSQL: `localhost:5433`
+- Redis: `localhost:6379`
+
+### Reset và seed toàn bộ dữ liệu mock
+
+Để xóa database hiện tại, chạy lại Flyway migration và tạo toàn bộ mock data:
+
+```powershell
+.\scripts\reset-and-seed.ps1
+```
+
+Script sẽ yêu cầu nhập `RESET` để xác nhận thao tác xóa volume.
+Xong bước này là có thể bắt đầu test hệ thống
+
+Một số tài khoản có thể dùng:
+
+{
+"username": "admin.mock",
+"password": "Password123!"
+}
+{
+"username": "nhan.vien",
+"password": "Password123!"
+}
+{
+"username": "nguyen.van.a",
+"password": "Password123!"
+}
+
+## Quyết định kiến trúc
+
+Dự án sử dụng kiến trúc **modular monolith**. Backend được triển khai như một ứng dụng Spring Boot duy nhất. Mã nguồn được tách theo từng domain nghiệp vụ như `users`, `customers`, `accounts`, `transactions`, `analysis`, `fileexport`, `security` và `actuator`. Cách tổ chức này giúp ranh giới domain rõ ràng, dễ đọc và dễ kiểm thử mà chưa phát sinh chi phí vận hành của microservices.
+
+- **Spring Boot** Framework cung cấp dependency injection, MVC, validation, security, scheduling, Actuator,... trong cùng một hệ sinh thái Java.
+- **PostgreSQL** được chọn làm database chính vì dữ liệu ngân hàng có quan hệ chặt chẽ và cần transaction, constraint, index cũng như khả năng tổng hợp theo thời gian.
+- **Flyway** quản lý thay đổi schema theo version và bảo đảm các môi trường có thể tạo database theo cùng một lịch sử migration, thay vì chỉnh sửa thủ công.
+- **Redis** được dùng để cache các dữ liệu cần tốc độ đọc nhanh, ít cập nhật. Hiện tại chỉ cache customer profile, sau này có thể mở rộng sang các thông tin actuator, hạn mức giao dịch,...
+- **JWT và Spring Security** giúp xác thực và phân quyền người dùng. Hệ thống hiện tại có 3 role là `CUSTOMER`, `STAFF`, VÀ `ADMIN`
+- **Docker Compose** đóng gói ứng dụng, có thể tái tạo và khởi động dễ dàng
+
+## Cấu trúc code
+
+```
 core-banking/
 ├── backend/       # Spring Boot 3.5 + Java 21 + PostgreSQL
 ├── frontend/      # React + Vite (sẽ mở rộng sau)
@@ -13,25 +86,49 @@ core-banking/
 └── skills.md      # Lộ trình kỹ năng và các workflow đề xuất
 ```
 
-Backend dùng cấu trúc feature-first:
+Backend được tổ chức dựa trên domain-driven design
 
-```text
+```
 backend/src/main/java/com/corebanking/
-├── accounts/      # Account.java, AccountController.java, AccountService.java, AccountRepository.java, dtos/
-├── transactions/  # Transaction.java, TransactionController.java, TransactionService.java, TransactionRepository.java, dtos/
-├── customers/     # Customer.java, CustomerController.java, CustomerService.java, CustomerRepository.java, dtos/
-├── users/          # User authentication/RBAC domain and dtos/
-├── security/       # Transaction alert and fraud detection domain
-├── fileexport/     # Account statement Excel/PDF exports
-└── accountstatushistory/ # AccountStatusHistory audit domain and dtos/
+├── accounts/      # Liên quan đến tài khoản ngân hàng
+├── transactions/  # Liên quan đến các giao dịch tại ngân hàng
+├── customers/     # Liên quan đến thông tin khách hàng (Họ tên, sđt, email)
+
+├── users/          # Thông tin đăng nhập, phân quyền (username, password, role)
+├── auth/           # Đăng nhập, đăng ký, xác thực quyền và chủ sở hữu tài khoản (Lv 2.1)
+
+├── security/       # Hệ thống phát hiện gian lận. (Lv 3.2)(*)
+└── accountstatushistory/ # Liên quan đến lịch sử trạng thái tài khoản (Lv 2.3)
+
+├── fileexport/     # Xuất sao kê (Lv 3.4)
+├── basicstatistic/     # Thống kê cơ bản (Lv 1.3)
+├── analysis/         # Phân tích nâng cao (LV 3.1)
+
+├── scheduling/     # Quản lý tính năng cron job (Lv 2.4)
+├── caching/       # Quản lý cache (Lv 2.5)
+├── actuator/       # Giám sát hệ thống (Lv 3.5)
+├── shared/       # Thư mục chung (Exception handling)
+
+(*): Hiện tại đang theo heuristic rules, có thể phát triển thành hệ thống AI phát hiện gian lận
+```
+
+Cấu trúc domain
+
+```
+<domain>/
+├── dtos/                   # Định nghĩa các Data Transfer Objects
+├── <domain>Controller/       # Định nghĩa các RESTful API
+├── <domain>Service           # Xử lý logic nghiệp vụ của domain
+├── <domain>Repository       # Kết nối với Table tương ứng trong database
+├── <domain>Swagger       # Mô tả API trên swagger UI
+└── ....                  # Các file riêng của từng nghiệp vụ
 ```
 
 ## Yêu cầu
 
 - JDK 21+
 - Maven 3.6.3+
-- Node.js 20+
-- Docker Desktop (để chạy PostgreSQL)
+- Docker Desktop
 
 ## Chạy toàn bộ backend và PostgreSQL bằng Docker Compose
 
@@ -44,16 +141,6 @@ Compose khởi động PostgreSQL và backend; backend chỉ chạy sau khi data
 Thông tin kết nối mặc định: database `core_banking`, user `banking_app`, password `banking_app`. Có thể override `POSTGRES_DB`, `DB_USERNAME` và `DB_PASSWORD` bằng biến môi trường hoặc file `.env` ở thư mục gốc. Dữ liệu PostgreSQL được giữ trong named volume `core-banking-postgres-data`.
 
 Xem log bằng `docker compose logs -f backend`; dừng các container bằng `docker compose down`. Lệnh `docker compose down -v` cũng xóa dữ liệu database trong volume.
-
-### Reset và seed toàn bộ dữ liệu mock
-
-Để xóa database hiện tại, chạy lại Flyway migration và tạo toàn bộ mock data:
-
-```powershell
-.\scripts\reset-and-seed.ps1
-```
-
-Script sẽ yêu cầu nhập `RESET` để xác nhận thao tác xóa volume. Sau đó script chạy theo thứ tự: clear database, Flyway migration, `base_seed.sql` cho users/customers/accounts và `mock_transaction_seed.sql` cho transactions, alerts và scheduled payments.
 
 ## Chạy backend bằng Maven trên máy
 
@@ -158,5 +245,27 @@ cd frontend
 npm install
 npm run dev
 ```
+
+### Docker
+
+Xem trạng thái container:
+
+```bash
+docker compose ps
+```
+
+Xem log backend:
+
+```bash
+docker compose logs -f backend
+```
+
+Dừng project nhưng giữ lại dữ liệu PostgreSQL và Redis:
+
+```bash
+docker compose down
+```
+
+Các lựa chọn này ưu tiên tính dễ đọc, khả năng kiểm thử và tính nhất quán dữ liệu cho một dự án học tập. Ứng dụng chưa hướng tới production banking và hiện chưa xử lý các yêu cầu như high availability, triển khai multi-region, distributed tracing hoặc microservices độc lập.
 
 Đây là hệ thống mô phỏng phục vụ học tập, không dùng dữ liệu hoặc nghiệp vụ ngân hàng thật.

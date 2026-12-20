@@ -72,8 +72,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                     LOGGER.debug(
-                            "JWT authenticated username={} for {} {}",
+                            "JWT authenticated username={} authorities={} for {} {}",
                             username,
+                            userDetails.getAuthorities(),
                             request.getMethod(),
                             request.getRequestURI());
                 } else {

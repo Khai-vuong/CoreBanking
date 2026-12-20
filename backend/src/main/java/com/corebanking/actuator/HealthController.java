@@ -1,4 +1,4 @@
-package com.corebanking.api;
+package com.corebanking.actuator;
 
 import java.time.Instant;
 import java.util.Map;
@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class HealthController {
 
     @GetMapping
+    @ActuatorSwagger
     public Map<String, Object> health() {
         return Map.of(
                 "status", "UP",
