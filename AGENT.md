@@ -64,3 +64,24 @@ Xây dựng một core banking mô phỏng để học Spring Boot, thiết kế
 - `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/health` và `/actuator/health` là public; các API nghiệp vụ còn lại yêu cầu header `Authorization: Bearer <token>`.
 - Phân quyền API dùng `@PreAuthorize`/method security. Basic statistics yêu cầu `STAFF` hoặc `ADMIN`; role `ADMIN` được xem là role quản trị toàn hệ thống và không bị giới hạn bởi rule dành cho các role khác.
 - Role matrix cho CRUD hiện tại: `CUSTOMER` chưa được truy cập trực tiếp customers/accounts/transactions vì chưa có ownership check; `STAFF` được create/read/update customers, accounts và transactions; `ADMIN` được toàn quyền. Delete customer/account/transaction và update/delete transaction chỉ dành cho `ADMIN`.
+## Testing standard
+
+- Every business change must add or update tests in the same change. Cover normal input, empty optional parameters, missing required parameters, invalid formats, boundary values, not-found IDs, duplicate data, authentication, authorization and rollback behavior where applicable.
+- Use JUnit 5 and AssertJ. Use Mockito for isolated service unit tests, MockMvc for controller/validation/security tests, and Testcontainers PostgreSQL/Redis for repository, migration, transaction and cache integration tests.
+- Test names must describe the condition and expected result, for example `transfer_shouldReject_whenSourceBalanceIsInsufficient`.
+- Pageable endpoints must test page zero, size one, empty page, out-of-range page, ascending/descending sort and invalid sort fields.
+- Date-range endpoints must test valid ranges, equal dates, empty results, invalid format, missing required dates and `fromDate > toDate`.
+- Auth and security tests must cover valid/wrong credentials, unknown users, missing/expired/invalid JWT, inactive users, unauthenticated access and insufficient roles.
+- Customer and account tests must cover ownership, missing IDs, locked/closed accounts and cache eviction after customer changes.
+- Transaction tests must cover balance arithmetic, fees, limits, insufficient funds, idempotency, concurrency and rollback. Analysis tests must cover period boundaries, empty periods, zero-volume filtering and all metrics. Export and async tests must cover content, filenames, formats, state transitions and failures.
+- The initial domain test scope is Auth, Users, Customers and Accounts. New domains must follow this matrix before completion.
+
+## Unit test strategy
+
+- Unit tests prioritize business flows and high-value abnormal cases over CRUD completeness or line/branch coverage.
+- Each important public service use case should have a successful business-flow test and a small number of meaningful rejection or boundary tests. Do not create a test for every possible branch when the behavior is already represented by a stronger flow test.
+- Do not test private methods directly. Verify their behavior through the public service method that uses them.
+- Do not duplicate controller validation, HTTP status, JWT filter or role-matrix tests in service unit tests. Those belong to MockMvc/security tests.
+- Prefer checking business outcomes and important side effects: changed state, returned response, repository save/delete, cache eviction, audit history and encoded password.
+- Simple CRUD methods need only a representative success test and a relevant not-found/empty case. Financial, ownership, security and state-transition flows require deeper tests because their failure can affect money or access control.
+- A test suite is considered sufficient when it protects the important business flows and likely regressions, not when it tests every method or every line.
