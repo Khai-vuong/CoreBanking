@@ -22,6 +22,7 @@ import com.corebanking.fileexport.exporter.StatementExporter;
 
 @RestController
 @RequestMapping("/api/v1/file-exports")
+@FileExportSwagger.Resource
 public class FileExportController {
     private final FileExportService fileExportService;
     private final FileExportJobService fileExportJobService;
@@ -37,6 +38,7 @@ public class FileExportController {
     }
 
     @GetMapping("/statements")
+    @FileExportSwagger.ExportStatement
     public ResponseEntity<byte[]> exportStatement(
             Authentication authentication,
             @RequestParam Long accountId,
@@ -67,6 +69,7 @@ public class FileExportController {
     }
 
     @PostMapping("/statements/async")
+    @FileExportSwagger.CreateJob
     public FileExportJobResponse createStatementExportJob(
             Authentication authentication,
             @RequestParam Long accountId,
@@ -82,6 +85,7 @@ public class FileExportController {
     }
 
     @GetMapping("/jobs/{jobId}")
+    @FileExportSwagger.GetJob
     public FileExportJobResponse getStatementExportJob(
             Authentication authentication,
             @PathVariable UUID jobId) {
@@ -89,6 +93,7 @@ public class FileExportController {
     }
 
     @GetMapping("/jobs/{jobId}/download")
+    @FileExportSwagger.DownloadJob
     public ResponseEntity<byte[]> downloadStatementExport(
             Authentication authentication,
             @PathVariable UUID jobId) {

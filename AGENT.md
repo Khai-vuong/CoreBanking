@@ -16,6 +16,16 @@ Xây dựng một core banking mô phỏng để học Spring Boot, thiết kế
 - Không commit secrets. Dùng biến môi trường cho thông tin kết nối.
 - Với các thay đổi liên quan số dư, tiền tệ hoặc giao dịch, phải kiểm tra tính chính xác, idempotency và transaction boundary.
 - Tác vụ nặng như xuất file phải chạy async qua job có trạng thái; fraud detection chỉ được chạy sau khi transaction commit bằng transactional event listener.
+- OpenAPI/Swagger dùng `springdoc-openapi`; không viết tài liệu endpoint thủ công nếu Spring có thể suy luận từ `@RestController`, mapping annotation, kiểu return và DTO.
+- Mỗi domain có tài liệu OpenAPI phức tạp phải có file `<Domain>Swagger` riêng, ví dụ `UserSwagger` và `AuthSwagger`; file này chỉ chứa custom composed annotation (CCA) cho Swagger/OpenAPI.
+- CCA được dùng cho `@Operation`, `@ApiResponses`, `@SecurityRequirement`, OpenAPI request body và `@ExampleObject`; không được gộp `@PreAuthorize`, `@Transactional` hoặc business/security runtime annotation vào CCA Swagger.
+- Mỗi API quan trọng phải có description chi tiết, response chính và request body example copy/paste được trong Swagger UI.
+- DTO request/response quan trọng phải có mô tả field bằng `@Schema`; validation annotation như `@NotBlank`, `@Size`, `@NotNull` phải phản ánh đúng contract API.
+- API có request body mẫu phải dùng `@io.swagger.v3.oas.annotations.parameters.RequestBody` và `@ExampleObject` trong CCA của domain.
+- Các response lỗi phổ biến (`400`, `401`, `403`, `404`, `409`) phải được mô tả nhất quán; CCA dùng chung có thể đặt trong package `shared.openapi`, còn CCA đặc thù đặt trong `<domain>Swagger`.
+- Swagger/OpenAPI là metadata tĩnh của API, không lấy schema hoặc dữ liệu nghiệp vụ trực tiếp từ PostgreSQL. Swagger UI chỉ gọi API thật; API mới truy cập PostgreSQL/Redis theo logic runtime.
+- Không đưa dữ liệu thật, secret, JWT thật hoặc thông tin nhạy cảm vào `@ExampleObject`; chỉ dùng mock data an toàn.
+- Khi thêm endpoint hoặc DTO mới, phải cập nhật Swagger annotation ở cùng controller/DTO và README nếu endpoint dành cho người dùng bên ngoài.
 
 ## Quy trình mặc định
 

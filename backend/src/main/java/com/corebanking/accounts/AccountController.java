@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/accounts")
+@AccountSwagger.Resource
 public class AccountController {
     private final AccountService accountService;
 
@@ -34,12 +35,14 @@ public class AccountController {
     @PostMapping
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
+    @AccountSwagger.Create
     public AccountResponse create(@Valid @RequestBody CreateAccountDto dto) {
         return accountService.create(dto);
     }
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
+    @AccountSwagger.CurrentList
     public Page<AccountResponse> getCurrentAccounts(
             Authentication authentication,
             @PageableDefault(size = 20, sort = "id") Pageable pageable) {
@@ -48,6 +51,7 @@ public class AccountController {
 
     @GetMapping("/me/{id}")
     @PreAuthorize("isAuthenticated()")
+    @AccountSwagger.CurrentGet
     public AccountResponse getCurrentAccount(
             Authentication authentication,
             @PathVariable Long id) {
@@ -57,6 +61,7 @@ public class AccountController {
     @PostMapping("/me")
     @PreAuthorize("isAuthenticated()")
     @ResponseStatus(HttpStatus.CREATED)
+    @AccountSwagger.CurrentCreate
     public AccountResponse createForCurrentCustomer(
             Authentication authentication,
             @Valid @RequestBody CreateOwnAccountDto dto) {
@@ -65,6 +70,7 @@ public class AccountController {
 
     @PatchMapping("/me/{id}/lock")
     @PreAuthorize("isAuthenticated()")
+    @AccountSwagger.CurrentLock
     public AccountResponse lockCurrentAccount(
             Authentication authentication,
             @PathVariable Long id) {
@@ -73,12 +79,14 @@ public class AccountController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @AccountSwagger.GetById
     public AccountResponse getById(@PathVariable Long id) {
         return accountService.getById(id);
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @AccountSwagger.ListAll
     public Page<AccountResponse> getBulk(
             @PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return accountService.getBulk(pageable);
@@ -86,6 +94,7 @@ public class AccountController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @AccountSwagger.Update
     public AccountResponse update(
             Authentication authentication,
             @PathVariable Long id,
@@ -96,6 +105,7 @@ public class AccountController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @AccountSwagger.Delete
     public void delete(@PathVariable Long id) {
         accountService.delete(id);
     }

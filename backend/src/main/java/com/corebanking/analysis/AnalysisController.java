@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/analysis/transactions")
 @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+@AnalysisSwagger.Resource
 public class AnalysisController {
     private final AnalysisService analysisService;
 
@@ -21,6 +22,7 @@ public class AnalysisController {
     }
 
     @GetMapping("/weekly")
+    @AnalysisSwagger.Weekly
     public List<TransactionAnalysisResponse> getWeeklyAnalysis(
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@AuthSwagger.Resource
 public class AuthController {
     private final AuthService authService;
 
@@ -22,11 +23,13 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
+    @AuthSwagger.Register
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
     }
 
     @PostMapping("/login")
+    @AuthSwagger.Login
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }

@@ -5,7 +5,6 @@ import java.util.List;
 
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -27,7 +26,6 @@ public class FileExportJobWorker {
     }
 
     @Async("fileExportExecutor")
-    @Transactional
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void processAsync(FileExportJobCreatedEvent event) {
         FileExportJob job = jobRepository.findById(event.jobId()).orElse(null);

@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/transactions")
+@TransactionSwagger.Resource
 public class TransactionController {
     private final TransactionService transactionService;
 
@@ -39,12 +40,14 @@ public class TransactionController {
     @PostMapping
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
+    @TransactionSwagger.Create
     public TransactionResponse create(@Valid @RequestBody CreateTransactionDto dto) {
         return transactionService.create(dto);
     }
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
+    @TransactionSwagger.CurrentList
     public Page<TransactionResponse> getCurrentTransactions(
             Authentication authentication,
             @PageableDefault(size = 20, sort = "id") Pageable pageable) {
@@ -53,6 +56,7 @@ public class TransactionController {
 
     @GetMapping("/me/{id}")
     @PreAuthorize("isAuthenticated()")
+    @TransactionSwagger.CurrentGet
     public TransactionResponse getCurrentTransaction(
             Authentication authentication,
             @PathVariable Long id) {
@@ -61,6 +65,7 @@ public class TransactionController {
 
     @PostMapping("/me/deposit")
     @PreAuthorize("isAuthenticated()")
+    @TransactionSwagger.Deposit
     public TransactionResponse deposit(
             Authentication authentication,
             @Valid @RequestBody CreateDepositDto dto) {
@@ -69,6 +74,7 @@ public class TransactionController {
 
     @PostMapping("/me/withdraw")
     @PreAuthorize("isAuthenticated()")
+    @TransactionSwagger.Withdraw
     public TransactionResponse withdraw(
             Authentication authentication,
             @Valid @RequestBody CreateWithdrawalDto dto) {
@@ -77,6 +83,7 @@ public class TransactionController {
 
     @PostMapping("/me/transfer")
     @PreAuthorize("isAuthenticated()")
+    @TransactionSwagger.Transfer
     public TransactionResponse transfer(
             Authentication authentication,
             @Valid @RequestBody CreateTransferDto dto) {
@@ -85,12 +92,14 @@ public class TransactionController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @TransactionSwagger.GetById
     public TransactionResponse getById(@PathVariable Long id) {
         return transactionService.getById(id);
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @TransactionSwagger.ListAll
     public Page<TransactionResponse> getBulk(
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -122,6 +131,7 @@ public class TransactionController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @TransactionSwagger.Update
     public TransactionResponse update(
             @PathVariable Long id,
             @Valid @RequestBody UpdateTransactionDto dto) {
@@ -131,6 +141,7 @@ public class TransactionController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @TransactionSwagger.Delete
     public void delete(@PathVariable Long id) {
         transactionService.delete(id);
     }

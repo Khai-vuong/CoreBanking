@@ -13,9 +13,9 @@ public class FraudDetectionConfig {
     public FraudDetectionConfig(
             @Value("${SECURITY_FRAUD_LARGE_TRANSACTION_THRESHOLD:100000000}")
             BigDecimal largeTransactionThreshold,
-            @Value("${SECURITY_FRAUD_VELOCITY_WINDOW_MINUTES:10}")
+            @Value("${SECURITY_FRAUD_VELOCITY_WINDOW_MINUTES:3}")
             long velocityWindowMinutes,
-            @Value("${SECURITY_FRAUD_VELOCITY_COUNT_THRESHOLD:3}")
+            @Value("${SECURITY_FRAUD_VELOCITY_COUNT_THRESHOLD:10}")
             long velocityCountThreshold) {
         this.largeTransactionThreshold = largeTransactionThreshold;
         this.velocityWindowMinutes = velocityWindowMinutes;

@@ -21,9 +21,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springdoc.core.annotations.ParameterObject;
 
 @RestController
 @RequestMapping("/api/v1/users")
+@UserSwagger.Resource
 public class UserController {
     private final UserService userService;
 
@@ -34,12 +36,14 @@ public class UserController {
     @PostMapping
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
+    @UserSwagger.Create
     public UserResponse create(@Valid @RequestBody CreateUserDto dto) {
         return userService.create(dto);
     }
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
+    @UserSwagger.CurrentUser
     public UserResponse getCurrentUser(Authentication authentication) {
         return userService.getCurrentUser(authentication);
     }
@@ -47,6 +51,7 @@ public class UserController {
     @PatchMapping("/me/password")
     @PreAuthorize("isAuthenticated()")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @UserSwagger.ChangePassword
     public void changePassword(
             Authentication authentication,
             @Valid @RequestBody ChangePasswordRequest request) {
@@ -55,18 +60,22 @@ public class UserController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @UserSwagger.GetById
     public UserResponse getById(@PathVariable Long id) {
         return userService.getById(id);
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
-    public Page<UserResponse> getBulk(@PageableDefault(size = 20, sort = "id") Pageable pageable) {
+    @UserSwagger.ListUsers
+    public Page<UserResponse> getBulk(
+            @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return userService.getBulk(pageable);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @UserSwagger.Update
     public UserResponse update(@PathVariable Long id, @Valid @RequestBody UpdateUserDto dto) {
         return userService.update(id, dto);
     }
@@ -74,6 +83,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT) // 204 status
+    @UserSwagger.Delete
     public void delete(@PathVariable Long id) {
         userService.delete(id);
     }

@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/customers")
+@CustomerSwagger.Resource
 public class CustomerController {
     private final CustomerService customerService;
 
@@ -34,18 +35,21 @@ public class CustomerController {
     @PostMapping
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
+    @CustomerSwagger.Create
     public CustomerResponse create(@Valid @RequestBody CreateCustomerDto dto) {
         return customerService.create(dto);
     }
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
+    @CustomerSwagger.CurrentGet
     public CustomerResponse getCurrentCustomer(Authentication authentication) {
         return customerService.getCurrentCustomer(authentication);
     }
 
     @PatchMapping("/me/contact")
     @PreAuthorize("isAuthenticated()")
+    @CustomerSwagger.CurrentUpdateContact
     public CustomerResponse updateCurrentContact(
             Authentication authentication,
             @Valid @RequestBody UpdateCustomerContactDto dto) {
@@ -54,18 +58,21 @@ public class CustomerController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @CustomerSwagger.GetById
     public CustomerResponse getById(@PathVariable Long id) {
         return customerService.getById(id);
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @CustomerSwagger.ListAll
     public Page<CustomerResponse> getBulk(@PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return customerService.getBulk(pageable);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @CustomerSwagger.Update
     public CustomerResponse update(@PathVariable Long id, @Valid @RequestBody UpdateCustomerDto dto) {
         return customerService.update(id, dto);
     }
@@ -73,6 +80,7 @@ public class CustomerController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @CustomerSwagger.Delete
     public void delete(@PathVariable Long id) {
         customerService.delete(id);
     }

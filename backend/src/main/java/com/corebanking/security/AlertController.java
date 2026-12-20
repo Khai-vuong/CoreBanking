@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/alerts")
 @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+@AlertSwagger.Resource
 public class AlertController {
     private final AlertService alertService;
 
@@ -23,6 +24,7 @@ public class AlertController {
     }
 
     @GetMapping
+    @AlertSwagger.ListAll
     public Page<AlertResponse> getAlerts(
             @RequestParam(required = false) Long accountId,
             @RequestParam(required = false) AlertStatus status,
@@ -31,11 +33,13 @@ public class AlertController {
     }
 
     @GetMapping("/{id}")
+    @AlertSwagger.GetById
     public AlertResponse getById(@PathVariable Long id) {
         return alertService.getById(id);
     }
 
     @PatchMapping("/{id}/resolve")
+    @AlertSwagger.Resolve
     public AlertResponse resolve(@PathVariable Long id) {
         return alertService.resolve(id);
     }

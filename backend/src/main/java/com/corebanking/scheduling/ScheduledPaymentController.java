@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/scheduled-payments")
+@ScheduledPaymentSwagger.Resource
 public class ScheduledPaymentController {
     private final ScheduledPaymentService scheduledPaymentService;
 
@@ -28,6 +29,7 @@ public class ScheduledPaymentController {
 
     @PostMapping("/me")
     @PreAuthorize("isAuthenticated()")
+    @ScheduledPaymentSwagger.Create
     public ScheduledPaymentResponse create(
             Authentication authentication,
             @Valid @RequestBody CreateScheduledPaymentDto dto) {
@@ -36,6 +38,7 @@ public class ScheduledPaymentController {
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
+    @ScheduledPaymentSwagger.ListAll
     public Page<ScheduledPaymentResponse> getCurrent(
             Authentication authentication,
             @PageableDefault(size = 20, sort = "id") Pageable pageable) {
@@ -44,6 +47,7 @@ public class ScheduledPaymentController {
 
     @GetMapping("/me/{id}")
     @PreAuthorize("isAuthenticated()")
+    @ScheduledPaymentSwagger.GetById
     public ScheduledPaymentResponse getCurrentById(
             Authentication authentication,
             @PathVariable Long id) {
@@ -52,6 +56,7 @@ public class ScheduledPaymentController {
 
     @PatchMapping("/me/{id}/pause")
     @PreAuthorize("isAuthenticated()")
+    @ScheduledPaymentSwagger.Pause
     public ScheduledPaymentResponse pause(
             Authentication authentication,
             @PathVariable Long id) {
@@ -60,6 +65,7 @@ public class ScheduledPaymentController {
 
     @PatchMapping("/me/{id}/resume")
     @PreAuthorize("isAuthenticated()")
+    @ScheduledPaymentSwagger.Resume
     public ScheduledPaymentResponse resume(
             Authentication authentication,
             @PathVariable Long id) {
@@ -68,6 +74,7 @@ public class ScheduledPaymentController {
 
     @DeleteMapping("/me/{id}")
     @PreAuthorize("isAuthenticated()")
+    @ScheduledPaymentSwagger.Cancel
     public ScheduledPaymentResponse cancel(
             Authentication authentication,
             @PathVariable Long id) {

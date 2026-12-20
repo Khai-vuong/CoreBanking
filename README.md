@@ -45,6 +45,16 @@ Thông tin kết nối mặc định: database `core_banking`, user `banking_app
 
 Xem log bằng `docker compose logs -f backend`; dừng các container bằng `docker compose down`. Lệnh `docker compose down -v` cũng xóa dữ liệu database trong volume.
 
+### Reset và seed toàn bộ dữ liệu mock
+
+Để xóa database hiện tại, chạy lại Flyway migration và tạo toàn bộ mock data:
+
+```powershell
+.\scripts\reset-and-seed.ps1
+```
+
+Script sẽ yêu cầu nhập `RESET` để xác nhận thao tác xóa volume. Sau đó script chạy theo thứ tự: clear database, Flyway migration, `base_seed.sql` cho users/customers/accounts và `mock_transaction_seed.sql` cho transactions, alerts và scheduled payments.
+
 ## Chạy backend bằng Maven trên máy
 
 ```bash
@@ -124,6 +134,22 @@ mvn spring-boot:run
 ```
 
 Kiểm tra: `GET http://localhost:8080/api/v1/health` và `GET http://localhost:8080/actuator/health`.
+
+## Swagger UI
+
+Swagger UI được cung cấp tại:
+
+```text
+http://localhost:8080/swagger-ui/index.html
+```
+
+OpenAPI JSON:
+
+```text
+http://localhost:8080/v3/api-docs
+```
+
+Trong Swagger UI, nhấn `Authorize`, nhập JWT theo dạng `Bearer <token>` hoặc chỉ nhập token tùy theo giao diện, sau đó có thể thử các API của `Users`. API user được mô tả gồm quyền STAFF/ADMIN cho CRUD và quyền authenticated cho `/users/me` và đổi mật khẩu.
 
 ## Chạy frontend
 

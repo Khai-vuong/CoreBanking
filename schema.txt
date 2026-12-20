@@ -58,3 +58,46 @@ Mối quan hệ:
 User 1  -- 0..1 Customer 1 -- N Account 1 -- N Transaction
 Alert N -- 1 Transaction
 AccountStatusHistory N --  1 Account, ASH N -- 1 User
+
+
+Tôi muốn bạn gen cho tôi mock data như sau:
+User & Customer:
+Có 6 user: 1 admin, 1 staff, 4 customer với username và customer name là
+admin.mock, nhan.vien, nguyen.van.a, le.van.b, tran.chi.c, dich.vu.5g.
+tất cả đều có password là "Password123!"
+Về các customer, customer type lần lượt là PERSONAL, VIP, ORGANIZATION, ORGANIZATION
+Biết rằng location của A và C ở "Ho Chi Minh city"
+B và dich.vu.5g ở "Ha Noi"
+
+Account:
+Tổng có 5 tài khoản
+A có 2 tài khoản (tôi sẽ  gọi là Tk1 và Tk2, id có thể là 1, 2)
+3 customer còn lại mỗi người 1 tài khoản.
+Số tiền ban đầu: mức tối thiểu lần lượt của SILVER, SILVER, GOLD, PLATINUM, DIAMOND
+
+
+Transaction:
+Mỗi transaction phải có idempotency key riêng
+Cập nhật số dư ở từng bước tương ứng
+Tạo theo script như sau:
+Năm 2025. Từ tháng 6 đến tháng 12. ngày 5 hằng tháng, C deposit một lượng tiền
+[810 1640 323 409 1338 1181 1720](triệu vnd).
+Từ ngày 1/6-31/12/2025, mỗi thứ 2, C chuyển cho TK1 của A 10 triệu. Sau đó 1 ngày, A rút 8 triệu
+
+Vào ngày 25/12/2025, TK1 của A rút tiền 10 lần trong dưới 3 phút, mỗi lần rút 10 triệu, location ghi nhận ở "Scam Center"
+Sau transaction thứ 10, 1 dòng  Alert đượct tạo cho TK1, và trạng thái bị chuyển qua FROZEN. Có ghi nhận trong AccountStatusHistory
+
+
+Năm 2026: Từ tháng 6 đến tháng 12. ngày 5 hằng tháng, C deposit một lượng tiền
+[1,739 1,882 1,146 1,204 303 892 1,237](triệu vnd)
+Từ ngày 1/6-31/12/2026, mỗi thứ 2, C chuyển cho TK2 của A 10 triệu. Sau đó 1 ngày, A rút 8 triệu
+
+Randomize thêm cho B vài giao dịch với TK2 của A và với c
+có giao dịch FAIL, nhưng 5 phút sau thử lại và SUCCESS
+
+tháng 9/2026. B có tạo một scheduling, chuyển khoản 100000vnd vào tài khoản của dich.vu.5g
+Giao dịch được tiến hành ngày 1 hằng tháng (bắt đầu từ ngày 1/10/2026)
+
+
+
+Bạn có thể làm giúp tôi swagger document cho các domain còn lại được không? 

@@ -2,7 +2,7 @@
 -- File này chạy thủ công, không được Flyway tự động thực thi.
 --
 -- Account mapping:
---   Nguyen Van A -> accounts.id = 5
+--   Nguyen Van A / TK1 -> accounts.id = 1
 --   Le Van B     -> accounts.id = 3
 --   Tran Chi C   -> accounts.id = 4
 --
@@ -14,10 +14,10 @@ BEGIN;
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM accounts WHERE id = 3)
+    IF NOT EXISTS (SELECT 1 FROM accounts WHERE id = 1)
             OR NOT EXISTS (SELECT 1 FROM accounts WHERE id = 4)
-            OR NOT EXISTS (SELECT 1 FROM accounts WHERE id = 5) THEN
-        RAISE EXCEPTION 'Expected accounts 3, 4 and 5 do not exist';
+            OR NOT EXISTS (SELECT 1 FROM accounts WHERE id = 3) THEN
+        RAISE EXCEPTION 'Expected accounts 1, 3 and 4 do not exist';
     END IF;
 END
 $$;
@@ -46,7 +46,7 @@ WITH inserted AS (
     )
     SELECT
         'TRANSFER',
-        5,
+        1,
         3,
         100000.0000,
         0.0000,
@@ -86,7 +86,7 @@ WITH inserted AS (
     )
     SELECT
         'TRANSFER',
-        5,
+        1,
         4,
         90000.0000,
         0.0000,
@@ -114,7 +114,7 @@ FROM inserted;
 UPDATE accounts AS account
 SET
     balance = account.balance - CASE
-        WHEN account.id = 5 THEN COALESCE(
+        WHEN account.id = 1 THEN COALESCE(
             (
                 SELECT SUM(seed.amount)
                 FROM seeded_transactions AS seed
@@ -137,6 +137,6 @@ SET
         ELSE 0
     END
 WHERE
-    account.id IN (3, 4, 5);
+        account.id IN (1, 3, 4);
 
 COMMIT;
