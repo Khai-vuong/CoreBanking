@@ -107,4 +107,67 @@ class FileExportServiceTest {
         assertThat(result.totalDebit()).isEqualByComparingTo("100");
         assertThat(result.totalFee()).isEqualByComparingTo("2");
     }
+
+    @Test
+    void statementCalculatesRunningBalanceWithCorrectDebitAndCreditDirection() {
+        Instant creditTime = Instant.parse("2026-06-01T10:00:00Z");
+        Instant debitTime = Instant.parse("2026-06-01T11:00:00Z");
+        Account account = Account.builder()
+                .id(1L)
+                .customerId(10L)
+                .balance(new BigDecimal("1050"))
+                .build();
+        Account otherAccount = Account.builder()
+                .id(2L)
+                .customerId(20L)
+                .balance(new BigDecimal("0"))
+                .build();
+        Transaction debit = Transaction.builder()
+                .id(2L)
+                .sourceAccountId(1L)
+                .destinationAccountId(2L)
+                .amount(new BigDecimal("50"))
+                .transactionFee(BigDecimal.ZERO)
+                .transactionType(TransactionType.TRANSFER)
+                .transactionTime(debitTime)
+                .status(TransactionStatus.SUCCESS)
+                .build();
+        Transaction credit = Transaction.builder()
+                .id(1L)
+                .sourceAccountId(2L)
+                .destinationAccountId(1L)
+                .amount(new BigDecimal("100"))
+                .transactionFee(BigDecimal.ZERO)
+                .transactionType(TransactionType.TRANSFER)
+                .transactionTime(creditTime)
+                .status(TransactionStatus.SUCCESS)
+                .build();
+
+        when(accountRepository.findById(1L)).thenReturn(Optional.of(account));
+        when(accountRepository.findAllById(any())).thenReturn(List.of(account, otherAccount));
+        when(customerRepository.findById(10L)).thenReturn(Optional.of(Customer.builder()
+                .id(10L)
+                .name("Nguyen Van A")
+                .build()));
+        when(customerRepository.findAllById(any())).thenReturn(List.of(
+                Customer.builder().id(10L).name("Nguyen Van A").build(),
+                Customer.builder().id(20L).name("Le Van B").build()));
+        when(fileExportRepository.findSuccessfulTransactionsForAccount(1L))
+                .thenReturn(List.of(debit, credit));
+
+        StatementExportData result = fileExportService.getStatement(
+                new TestingAuthenticationToken(
+                        "staff",
+                        "password",
+                        List.of(new SimpleGrantedAuthority("ROLE_STAFF"))),
+                1L,
+                LocalDate.of(2026, 6, 1),
+                LocalDate.of(2026, 6, 1));
+
+        assertThat(result.rows()).hasSize(2);
+        assertThat(result.rows().get(0).credit()).isEqualByComparingTo("100");
+        assertThat(result.rows().get(0).balance()).isEqualByComparingTo("1100");
+        assertThat(result.rows().get(1).debit()).isEqualByComparingTo("50");
+        assertThat(result.rows().get(1).balance()).isEqualByComparingTo("1050");
+    }
 }

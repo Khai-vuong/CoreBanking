@@ -187,7 +187,7 @@ public class FileExportService {
                 ? ZERO
                 : transaction.getTransactionFee();
         if (accountId.equals(transaction.getSourceAccountId())) {
-            return amount.add(fee);
+            return amount.add(fee).negate();
         }
         if (accountId.equals(transaction.getDestinationAccountId())) {
             return amount;
